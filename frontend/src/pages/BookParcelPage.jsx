@@ -37,7 +37,7 @@ export default function BookParcelPage() {
           }
         }
       } catch (err) {
-        if (active) setError(err.message || 'Unable to load hubs');
+        if (active) setError(err.message || 'Unable to load hubs. Please refresh.');
       } finally {
         if (active) setHubsLoading(false);
       }
@@ -66,8 +66,14 @@ export default function BookParcelPage() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     setError('');
     setBookedParcel(null);
+
+    if (!originHubId) {
+      setError('Please select an origin hub.');
+      return;
+    }
 
     if (!destinationCity.trim()) {
       setError('Please enter a destination city.');
@@ -112,7 +118,7 @@ export default function BookParcelPage() {
       setWeightKg('1');
       setServiceType('standard');
     } catch (err) {
-      setError(err.message || 'Booking failed');
+      setError(err.message || 'Booking failed. Please check your connection.');
     } finally {
       setSubmitting(false);
     }
@@ -244,15 +250,17 @@ export default function BookParcelPage() {
         </div>
 
         <aside className="card booking-summary-card">
-          <h2>SwiftParcel Rate Guide</h2>
-          <p className="subtitle">Transparent pricing verified on the server at booking.</p>
+          <h2>Pricing &amp; Hub Guide</h2>
+          <p className="subtitle">
+            Final charges are verified on the server using the official tariff below.
+          </p>
 
           <div className="rate-list">
-            <div className="rate-item">
+            <div className={`rate-item ${serviceType === 'standard' ? 'rate-item-active' : ''}`}>
               <span className="rate-title">Standard Delivery</span>
-              <span className="rate-formula">₹50 + ₹20 × weight (kg)</span>
+              <span className="rate-formula">₹50 base + ₹20 × weight (kg)</span>
             </div>
-            <div className="rate-item">
+            <div className={`rate-item ${serviceType === 'express' ? 'rate-item-active' : ''}`}>
               <span className="rate-title">Express Delivery</span>
               <span className="rate-formula">(₹50 + ₹20 × weight) × 1.5</span>
             </div>
@@ -262,16 +270,18 @@ export default function BookParcelPage() {
 
           <div className="summary-meta">
             <div className="summary-row">
-              <span>Selected Hub</span>
-              <strong>{selectedHub ? selectedHub.city : '—'}</strong>
+              <span>Origin Hub</span>
+              <strong>{selectedHub ? `${selectedHub.city} (${selectedHub.pincode})` : '—'}</strong>
             </div>
             <div className="summary-row">
-              <span>Service</span>
-              <strong className="capitalize">{serviceType}</strong>
+              <span>Hub Status</span>
+              <strong className={isSelectedHubOffline ? 'text-warn' : 'text-ok'}>
+                {selectedHub ? (selectedHub.isOperational ? 'Operational' : 'Offline') : '—'}
+              </strong>
             </div>
             <div className="summary-row">
-              <span>Weight</span>
-              <strong>{isWeightValid ? `${numericWeight} kg` : '—'}</strong>
+              <span>Weight Limit</span>
+              <strong>0.1 – 30 kg</strong>
             </div>
           </div>
         </aside>

@@ -6,14 +6,6 @@ const STATUS_COLOR_MAP = {
   cancelled: '#6b7280',
 };
 
-const STATUS_DESCRIPTION = {
-  booked: 'Order confirmed and awaiting dispatch from origin hub.',
-  'in-transit': 'Parcel is moving between SwiftParcel sorting hubs.',
-  'out-for-delivery': 'Courier agent is out for final delivery.',
-  delivered: 'Parcel delivered to recipient.',
-  cancelled: 'Booking cancelled by customer.',
-};
-
 export default function ParcelCard({
   trackingId,
   destinationCity,
@@ -22,9 +14,9 @@ export default function ParcelCard({
   status,
   charge,
   onCancel,
+  cancelling = false,
 }) {
   const badgeColor = STATUS_COLOR_MAP[status] || '#6b7280';
-  const statusNote = STATUS_DESCRIPTION[status] || '';
 
   return (
     <article className="parcel-card">
@@ -32,7 +24,6 @@ export default function ParcelCard({
         <div className="parcel-identity">
           <span className="tracking-label">Tracking ID</span>
           <h3 className="tracking-id">{trackingId}</h3>
-          <p className="status-note">{statusNote}</p>
         </div>
 
         <div className="badge-group">
@@ -56,8 +47,8 @@ export default function ParcelCard({
           <span className="detail-label">Service</span>
           <span className="detail-value capitalize">{serviceType}</span>
         </div>
-        <div className="detail-item detail-item-charge">
-          <span className="detail-label">Total Charge</span>
+        <div className="detail-item">
+          <span className="detail-label">Charge</span>
           <span className="detail-value price">₹{charge}</span>
         </div>
       </div>
@@ -68,9 +59,10 @@ export default function ParcelCard({
           <button
             type="button"
             className="btn btn-danger btn-sm"
+            disabled={cancelling}
             onClick={() => onCancel(trackingId)}
           >
-            Cancel Parcel
+            {cancelling ? 'Cancelling...' : 'Cancel Parcel'}
           </button>
         </div>
       )}

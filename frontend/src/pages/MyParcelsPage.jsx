@@ -14,6 +14,7 @@ export default function MyParcelsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
+  const [cancellingId, setCancellingId] = useState(null);
   const [statusFilter, setStatusFilter] = useState('All');
 
   useEffect(() => {
@@ -61,10 +62,12 @@ export default function MyParcelsPage() {
   }, [token, logout, navigate]);
 
   const handleCancel = async (trackingId) => {
+    if (cancellingId) return;
     setActionError('');
     const target = parcels.find((p) => p.trackingId === trackingId);
     if (!target) return;
 
+    setCancellingId(trackingId);
     try {
       const res = await fetch(`${API_URL}/api/v1/parcels/${target._id}/cancel`, {
         method: 'PATCH',
@@ -89,6 +92,8 @@ export default function MyParcelsPage() {
       );
     } catch (err) {
       setActionError(err.message || 'Failed to cancel parcel');
+    } finally {
+      setCancellingId(null);
     }
   };
 
@@ -97,13 +102,16 @@ export default function MyParcelsPage() {
       ? parcels
       : parcels.filter((parcel) => parcel.status === statusFilter);
 
+  const gridClass =
+    filteredParcels.length === 1 ? 'parcel-grid parcel-grid-single' : 'parcel-grid';
+
   return (
     <section className="page-container">
       <div className="page-header">
         <div>
           <h1>My Parcels</h1>
           <p className="subtitle">
-            Track your active shipments, inspect charges, or cancel booked parcels.
+            View your booked shipments, filter by status, or cancel a booked parcel.
           </p>
         </div>
 
@@ -171,7 +179,7 @@ export default function MyParcelsPage() {
       )}
 
       {!loading && !error && filteredParcels.length > 0 && (
-        <div className="parcel-list">
+        <div className={gridClass}>
           {filteredParcels.map((parcel) => (
             <ParcelCard
               key={parcel._id}
@@ -181,6 +189,7 @@ export default function MyParcelsPage() {
               serviceType={parcel.serviceType}
               status={parcel.status}
               charge={parcel.charge}
+              cancelling={cancellingId === parcel.trackingId}
               onCancel={handleCancel}
             />
           ))}

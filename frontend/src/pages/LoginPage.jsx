@@ -23,17 +23,38 @@ export default function LoginPage() {
     }
   }, [token, role, navigate]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const switchMode = (registerMode) => {
+    setIsRegister(registerMode);
     setError('');
     setSuccessMsg('');
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    setError('');
+    setSuccessMsg('');
+
+    if (isRegister && !name.trim()) {
+      setError('Full name is required.');
+      return;
+    }
+    if (!email.trim() || !password) {
+      setError('Email and password are required.');
+      return;
+    }
+    if (isRegister && password.length < 6) {
+      setError('Password must be at least 6 characters.');
+      return;
+    }
+
     setLoading(true);
 
     try {
       const endpoint = isRegister ? '/api/v1/auth/register' : '/api/v1/auth/login';
       const payload = isRegister
-        ? { name, email, password, phone }
-        : { email, password };
+        ? { name: name.trim(), email: email.trim(), password, phone: phone.trim() }
+        : { email: email.trim(), password };
 
       const res = await fetch(`${API_URL}${endpoint}`, {
         method: 'POST',
@@ -47,7 +68,7 @@ export default function LoginPage() {
       }
 
       if (isRegister) {
-        setSuccessMsg('Account created! Please sign in with your credentials.');
+        setSuccessMsg('Customer account created. You can now sign in.');
         setIsRegister(false);
         setPassword('');
       } else {
@@ -55,26 +76,71 @@ export default function LoginPage() {
         navigate(data.customer.role === 'agent' ? '/agent' : '/my-parcels');
       }
     } catch (err) {
-      setError(err.message || 'Something went wrong');
+      setError(err.message || 'Unable to reach the server. Please try again.');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <section className="auth-container">
+    <section className="auth-layout">
+      <div className="auth-intro">
+        <span className="auth-eyebrow">SwiftParcel Logistics</span>
+        <h1>Book, price, and track courier shipments in one place.</h1>
+        <p className="subtitle">
+          Sign in to schedule pickups from operational hubs, get instant standard or express
+          rate estimates, and manage your active parcel bookings.
+        </p>
+        <ul className="auth-highlights">
+          <li>Operational hub selection with live server-verified pricing</li>
+          <li>Instant tracking ID generation on every confirmed booking</li>
+          <li>Filter shipments by status and cancel booked parcels anytime</li>
+        </ul>
+      </div>
+
       <div className="card auth-card">
-        <h1>{isRegister ? 'Create Customer Account' : 'Sign In to SwiftParcel'}</h1>
+        <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isRegister}
+            className={`auth-tab ${!isRegister ? 'active' : ''}`}
+            onClick={() => switchMode(false)}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isRegister}
+            className={`auth-tab ${isRegister ? 'active' : ''}`}
+            onClick={() => switchMode(true)}
+          >
+            Register
+          </button>
+        </div>
+
+        <h2 className="auth-card-title">
+          {isRegister ? 'Create Customer Account' : 'Sign In to Your Account'}
+        </h2>
         <p className="subtitle">
           {isRegister
-            ? 'Register to book and track your courier parcels.'
-            : 'Enter your email and password to continue.'}
+            ? 'Public registration creates a standard customer account.'
+            : 'Enter your registered email and password.'}
         </p>
 
-        {error && <div className="alert alert-error">{error}</div>}
-        {successMsg && <div className="alert alert-success">{successMsg}</div>}
+        {error && (
+          <div className="alert alert-error" role="alert">
+            {error}
+          </div>
+        )}
+        {successMsg && (
+          <div className="alert alert-success" role="status">
+            {successMsg}
+          </div>
+        )}
 
-        <form onSubmit={handleSubmit} className="form">
+        <form onSubmit={handleSubmit} className="form" noValidate>
           {isRegister && (
             <>
               <div className="form-group">
@@ -82,9 +148,10 @@ export default function LoginPage() {
                 <input
                   id="name"
                   type="text"
+                  autoComplete="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Aarav Patel"
+                  placeholder="Enter your full name"
                   required
                 />
               </div>
@@ -94,9 +161,10 @@ export default function LoginPage() {
                 <input
                   id="phone"
                   type="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="9876543210"
+                  placeholder="10-digit mobile number"
                 />
               </div>
             </>
@@ -107,6 +175,7 @@ export default function LoginPage() {
             <input
               id="email"
               type="email"
+              autoComplete="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
@@ -119,6 +188,7 @@ export default function LoginPage() {
             <input
               id="password"
               type="password"
+              autoComplete={isRegister ? 'new-password' : 'current-password'}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Minimum 6 characters"
@@ -127,25 +197,10 @@ export default function LoginPage() {
             />
           </div>
 
-          <button type="submit" className="btn btn-primary" disabled={loading}>
-            {loading ? 'Please wait...' : isRegister ? 'Register' : 'Login'}
+          <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
+            {loading ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'}
           </button>
         </form>
-
-        <div className="auth-toggle">
-          {isRegister ? 'Already have an account?' : "Don't have an account?"}{' '}
-          <button
-            type="button"
-            className="link-btn"
-            onClick={() => {
-              setIsRegister((prev) => !prev);
-              setError('');
-              setSuccessMsg('');
-            }}
-          >
-            {isRegister ? 'Sign In' : 'Register'}
-          </button>
-        </div>
       </div>
     </section>
   );
