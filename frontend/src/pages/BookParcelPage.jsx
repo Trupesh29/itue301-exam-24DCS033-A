@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest, copyToClipboard, UnauthorizedError } from '../utils/api';
 import { calculateEstimatedCharge } from '../utils/pricing';
+import ShippingLabelPreview from '../components/ShippingLabelPreview';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Toast from '../components/ui/Toast';
-
-const API_URL = import.meta.env.VITE_API_URL;
 
 export default function BookParcelPage() {
   const { token, logout } = useAuth();
@@ -14,6 +14,7 @@ export default function BookParcelPage() {
 
   const [hubs, setHubs] = useState([]);
   const [hubsLoading, setHubsLoading] = useState(true);
+  const [hubsError, setHubsError] = useState('');
   const [originHubId, setOriginHubId] = useState('');
   const [destinationCity, setDestinationCity] = useState('');
   const [weightKg, setWeightKg] = useState('1');
@@ -25,34 +26,31 @@ export default function BookParcelPage() {
   const [bookedParcel, setBookedParcel] = useState(null);
   const [toastMsg, setToastMsg] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    const fetchHubs = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/v1/hubs`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Failed to load hubs');
-        if (active) {
-          const list = data.hubs || [];
-          setHubs(list);
-          const firstOperational = list.find((h) => h.isOperational);
-          if (firstOperational) {
-            setOriginHubId(firstOperational._id);
-          } else if (list.length > 0) {
-            setOriginHubId(list[0]._id);
-          }
-        }
-      } catch (err) {
-        if (active) setError(err.message || 'Unable to load hubs. Please refresh.');
-      } finally {
-        if (active) setHubsLoading(false);
+  const fetchHubs = useCallback(async () => {
+    setHubsLoading(true);
+    setHubsError('');
+    try {
+      const data = await apiRequest('/api/v1/hubs', {
+        fallbackError: 'Failed to load hubs',
+      });
+      const list = data.hubs || [];
+      setHubs(list);
+      const firstOperational = list.find((h) => h.isOperational);
+      if (firstOperational) {
+        setOriginHubId(firstOperational._id);
+      } else if (list.length > 0) {
+        setOriginHubId(list[0]._id);
       }
-    };
-    fetchHubs();
-    return () => {
-      active = false;
-    };
+    } catch (err) {
+      setHubsError(err.message || 'Unable to load hubs. Please try again.');
+    } finally {
+      setHubsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchHubs();
+  }, [fetchHubs]);
 
   // Derive prices directly during render using the single shared helper (no separate state)
   const numericWeight = Number(weightKg);
@@ -77,14 +75,9 @@ export default function BookParcelPage() {
 
   const handleCopyTrackingId = async () => {
     if (!bookedParcel?.trackingId) return;
-    try {
-      await navigator.clipboard.writeText(bookedParcel.trackingId);
-      setToastMsg(`Copied ${bookedParcel.trackingId}`);
-      setTimeout(() => setToastMsg(''), 2500);
-    } catch {
-      setToastMsg('Unable to copy automatically.');
-      setTimeout(() => setToastMsg(''), 2500);
-    }
+    const msg = await copyToClipboard(bookedParcel.trackingId);
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 2500);
   };
 
   const handleSubmit = async (e) => {
@@ -106,30 +99,17 @@ export default function BookParcelPage() {
     setSubmitting(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/v1/parcels`, {
+      const data = await apiRequest('/api/v1/parcels', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
+        token,
+        body: {
           originHubId,
           destinationCity: confirmedDestination,
           weightKg: numericWeight,
           serviceType,
-        }),
+        },
+        fallbackError: 'Failed to book parcel',
       });
-
-      if (res.status === 401) {
-        logout();
-        navigate('/');
-        return;
-      }
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Failed to book parcel');
-      }
 
       setBookedParcel(data.parcel);
       setDestinationCity('');
@@ -137,6 +117,11 @@ export default function BookParcelPage() {
       setServiceType('standard');
       setTouched({ destination: false, weight: false });
     } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        logout({ expired: true });
+        navigate('/');
+        return;
+      }
       setError(err.message || 'Booking failed. Please check your connection.');
     } finally {
       setSubmitting(false);
@@ -154,6 +139,14 @@ export default function BookParcelPage() {
 
       <div className="booking-grid">
         <div className="surface-card">
+          {hubsError && (
+            <div className="alert alert-error alert-with-action" role="alert">
+              <span>{hubsError}</span>
+              <Button variant="outline" size="sm" onClick={fetchHubs}>
+                Retry
+              </Button>
+            </div>
+          )}
           {error && (
             <div className="alert alert-error" role="alert">
               {error}
@@ -273,7 +266,7 @@ export default function BookParcelPage() {
                   />
                   <div className="service-card-top">
                     <span className="service-name">
-                      Express <span className="express-tag">PRIORITY</span>
+                      Express <span className="express-tag">Priority</span>
                     </span>
                     <span className="service-price tabular">
                       {isWeightValid ? `₹${expressPrice}` : '—'}
@@ -296,65 +289,14 @@ export default function BookParcelPage() {
           </form>
         </div>
 
-        <aside className="shipping-label" aria-live="polite">
-          <div className="label-header">
-            <span className="label-brand">SWIFTPARCEL LABEL</span>
-            <span className="label-service capitalize">{serviceType}</span>
-          </div>
-
-          <div className="label-route">
-            <div className="route-point">
-              <span className="route-caption">FROM</span>
-              <strong className="route-city">
-                {selectedHub ? selectedHub.city : 'Select hub'}
-              </strong>
-              <span className="route-sub">
-                {selectedHub ? `${selectedHub.name} (${selectedHub.pincode})` : '—'}
-              </span>
-            </div>
-            <div className="route-arrow" aria-hidden="true">
-              →
-            </div>
-            <div className="route-point route-point-right">
-              <span className="route-caption">TO</span>
-              <strong className={`route-city ${confirmedDestination ? '' : 'muted-value'}`}>
-                {confirmedDestination || 'Destination'}
-              </strong>
-              <span className="route-sub">
-                {confirmedDestination ? 'Recipient city' : 'Enter city'}
-              </span>
-            </div>
-          </div>
-
-          <div className="label-specs">
-            <div>
-              <span className="spec-caption">WEIGHT</span>
-              <strong className="spec-value tabular">
-                {isWeightValid ? `${numericWeight} kg` : '—'}
-              </strong>
-            </div>
-            <div>
-              <span className="spec-caption">SERVICE</span>
-              <strong className="spec-value capitalize">{serviceType}</strong>
-            </div>
-          </div>
-
-          <div className="label-breakdown">
-            <span className="spec-caption">PRICE BREAKDOWN</span>
-            <div className="breakdown-line tabular">
-              {isWeightValid
-                ? serviceType === 'express'
-                  ? `(₹50 base + ₹20 × ${numericWeight} kg) × 1.5`
-                  : `₹50 base + ₹20 × ${numericWeight} kg`
-                : 'Enter a valid weight (0.1–30 kg)'}
-            </div>
-          </div>
-
-          <div className="label-total">
-            <span className="label-total-caption">Estimated charge</span>
-            <strong className="label-total-amount tabular">₹{estimatedCharge}</strong>
-          </div>
-        </aside>
+        <ShippingLabelPreview
+          selectedHub={selectedHub}
+          destinationCity={confirmedDestination}
+          weightKg={numericWeight}
+          isWeightValid={isWeightValid}
+          serviceType={serviceType}
+          estimatedCharge={estimatedCharge}
+        />
       </div>
 
       <Toast message={toastMsg} onDismiss={() => setToastMsg('')} />

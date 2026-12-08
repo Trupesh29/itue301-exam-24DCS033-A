@@ -1,13 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest, copyToClipboard, UnauthorizedError } from '../utils/api';
 import ParcelCard from '../components/ParcelCard';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import Modal from '../components/ui/Modal';
 import Toast from '../components/ui/Toast';
 
-const API_URL = import.meta.env.VITE_API_URL;
 const STATUS_FILTERS = ['All', 'booked', 'in-transit', 'out-for-delivery', 'delivered', 'cancelled'];
 
 export default function MyParcelsPage() {
@@ -24,59 +24,35 @@ export default function MyParcelsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMsg, setToastMsg] = useState('');
 
-  useEffect(() => {
-    let active = true;
-
-    const loadParcels = async () => {
-      setLoading(true);
-      setError('');
-      try {
-        const res = await fetch(`${API_URL}/api/v1/parcels/my`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        if (res.status === 401) {
-          logout();
-          navigate('/');
-          return;
-        }
-
-        if (!res.ok) {
-          throw new Error('Failed to load parcels');
-        }
-
-        const data = await res.json();
-        if (active) {
-          setParcels(data.parcels || []);
-        }
-      } catch {
-        if (active) {
-          setError('Unable to load your parcels. Please try again.');
-        }
-      } finally {
-        if (active) {
-          setLoading(false);
-        }
+  const loadParcels = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await apiRequest('/api/v1/parcels/my', {
+        token,
+        fallbackError: 'Failed to load parcels',
+      });
+      setParcels(data.parcels || []);
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        logout({ expired: true });
+        navigate('/');
+        return;
       }
-    };
-
-    loadParcels();
-    return () => {
-      active = false;
-    };
+      setError('Unable to load your parcels. Please try again.');
+    } finally {
+      setLoading(false);
+    }
   }, [token, logout, navigate]);
 
+  useEffect(() => {
+    loadParcels();
+  }, [loadParcels]);
+
   const handleCopy = async (trackingId) => {
-    try {
-      await navigator.clipboard.writeText(trackingId);
-      setToastMsg(`Copied ${trackingId}`);
-      setTimeout(() => setToastMsg(''), 2500);
-    } catch {
-      setToastMsg('Unable to copy automatically.');
-      setTimeout(() => setToastMsg(''), 2500);
-    }
+    const msg = await copyToClipboard(trackingId);
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(''), 2500);
   };
 
   const handleConfirmCancel = async () => {
@@ -90,23 +66,11 @@ export default function MyParcelsPage() {
     setActionError('');
     setCancellingId(confirmTrackingId);
     try {
-      const res = await fetch(`${API_URL}/api/v1/parcels/${target._id}/cancel`, {
+      const data = await apiRequest(`/api/v1/parcels/${target._id}/cancel`, {
         method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        token,
+        fallbackError: 'Unable to cancel parcel',
       });
-
-      if (res.status === 401) {
-        logout();
-        navigate('/');
-        return;
-      }
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Unable to cancel parcel');
-      }
 
       setParcels((prev) =>
         prev.map((p) => (p._id === data.parcel._id ? data.parcel : p))
@@ -115,6 +79,11 @@ export default function MyParcelsPage() {
       setToastMsg(`Parcel ${data.parcel.trackingId} cancelled.`);
       setTimeout(() => setToastMsg(''), 2500);
     } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        logout({ expired: true });
+        navigate('/');
+        return;
+      }
       setActionError(err.message || 'Failed to cancel parcel');
       setConfirmTrackingId(null);
     } finally {
@@ -133,9 +102,7 @@ export default function MyParcelsPage() {
     return idMatch || destMatch || originMatch;
   });
 
-  const activeCount = parcels.filter((p) =>
-    ['booked', 'in-transit', 'out-for-delivery'].includes(p.status)
-  ).length;
+  const bookedCount = parcels.filter((p) => p.status === 'booked').length;
   const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
 
   const gridClass =
@@ -158,19 +125,34 @@ export default function MyParcelsPage() {
 
       {!loading && !error && parcels.length > 0 && (
         <>
-          <div className="overview-strip" aria-label="Parcel summary">
-            <div className="overview-item">
-              <span className="overview-label">Total parcels</span>
+          <div className="overview-strip" role="group" aria-label="Quick status filters">
+            <button
+              type="button"
+              className={`overview-item ${statusFilter === 'All' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('All')}
+              aria-pressed={statusFilter === 'All'}
+            >
+              <span className="overview-label">All parcels</span>
               <strong className="overview-value tabular">{parcels.length}</strong>
-            </div>
-            <div className="overview-item">
-              <span className="overview-label">Active</span>
-              <strong className="overview-value tabular">{activeCount}</strong>
-            </div>
-            <div className="overview-item">
+            </button>
+            <button
+              type="button"
+              className={`overview-item ${statusFilter === 'booked' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('booked')}
+              aria-pressed={statusFilter === 'booked'}
+            >
+              <span className="overview-label">Booked</span>
+              <strong className="overview-value tabular">{bookedCount}</strong>
+            </button>
+            <button
+              type="button"
+              className={`overview-item ${statusFilter === 'delivered' ? 'active' : ''}`}
+              onClick={() => setStatusFilter('delivered')}
+              aria-pressed={statusFilter === 'delivered'}
+            >
               <span className="overview-label">Delivered</span>
               <strong className="overview-value tabular">{deliveredCount}</strong>
-            </div>
+            </button>
           </div>
 
           <div className="parcels-toolbar">
@@ -221,8 +203,11 @@ export default function MyParcelsPage() {
       )}
 
       {!loading && error && (
-        <div className="alert alert-error" role="alert">
-          {error}
+        <div className="alert alert-error alert-with-action" role="alert">
+          <span>{error}</span>
+          <Button variant="outline" size="sm" onClick={loadParcels}>
+            Retry
+          </Button>
         </div>
       )}
 

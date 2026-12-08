@@ -34,13 +34,10 @@ export default function ParcelCard({
           </div>
         </div>
 
-        <div className="badge-group">
-          {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
-          <StatusBadge status={status} />
-        </div>
+        <StatusBadge status={status} />
       </div>
 
-      <div className="parcel-route-banner">
+      <div className="parcel-route-row">
         <span className="route-city-inline">{originCity || 'Origin hub'}</span>
         <span className="route-arrow-inline" aria-hidden="true">
           →
@@ -57,7 +54,10 @@ export default function ParcelCard({
         </div>
         <div className="detail-item">
           <span className="detail-label">Service</span>
-          <span className="detail-value capitalize">{serviceType}</span>
+          <span className="detail-value service-value-row">
+            <span className="capitalize">{serviceType}</span>
+            {serviceType === 'express' && <span className="express-tag">Express</span>}
+          </span>
         </div>
         <div className="detail-item">
           <span className="detail-label">Charge</span>

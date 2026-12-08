@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-
-const API_URL = import.meta.env.VITE_API_URL;
+import { apiRequest, UnauthorizedError } from '../utils/api';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import StatusBadge from '../components/ui/StatusBadge';
 
 export default function AgentPanel() {
   const { token, logout } = useAuth();
@@ -11,6 +13,7 @@ export default function AgentPanel() {
   const [parcelId, setParcelId] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
   const [statusError, setStatusError] = useState('');
+  const [updatedStatus, setUpdatedStatus] = useState('');
   const [updating, setUpdating] = useState(false);
 
   const [hubs, setHubs] = useState([]);
@@ -18,59 +21,50 @@ export default function AgentPanel() {
   const [togglingHubId, setTogglingHubId] = useState(null);
   const [hubError, setHubError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    const fetchHubs = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/v1/hubs`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || 'Unable to load hubs');
-        if (active) setHubs(data.hubs || []);
-      } catch (err) {
-        if (active) setHubError(err.message || 'Unable to load hubs');
-      } finally {
-        if (active) setHubsLoading(false);
-      }
-    };
-    fetchHubs();
-    return () => {
-      active = false;
-    };
+  const fetchHubs = useCallback(async () => {
+    setHubsLoading(true);
+    setHubError('');
+    try {
+      const data = await apiRequest('/api/v1/hubs', {
+        fallbackError: 'Unable to load hubs',
+      });
+      setHubs(data.hubs || []);
+    } catch (err) {
+      setHubError(err.message || 'Unable to load hubs');
+    } finally {
+      setHubsLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    fetchHubs();
+  }, [fetchHubs]);
 
   const handleAdvanceStatus = async (e) => {
     e.preventDefault();
     if (updating || !parcelId.trim()) return;
     setStatusMessage('');
     setStatusError('');
+    setUpdatedStatus('');
     setUpdating(true);
 
     try {
-      const res = await fetch(`${API_URL}/api/v1/parcels/${parcelId.trim()}/status`, {
+      const data = await apiRequest(`/api/v1/parcels/${parcelId.trim()}/status`, {
         method: 'PATCH',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({}),
+        token,
+        body: {},
+        fallbackError: 'Status update failed',
       });
 
-      if (res.status === 401) {
-        logout();
+      setStatusMessage(`Parcel ${data.parcel.trackingId} updated.`);
+      setUpdatedStatus(data.parcel.status);
+      setParcelId('');
+    } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        logout({ expired: true });
         navigate('/');
         return;
       }
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Status update failed');
-      }
-
-      setStatusMessage(
-        `Parcel ${data.parcel.trackingId} advanced to "${data.parcel.status}".`
-      );
-      setParcelId('');
-    } catch (err) {
       setStatusError(err.message || 'Failed to update status');
     } finally {
       setUpdating(false);
@@ -82,24 +76,19 @@ export default function AgentPanel() {
     setHubError('');
     setTogglingHubId(hubId);
     try {
-      const res = await fetch(`${API_URL}/api/v1/hubs/${hubId}`, {
+      const data = await apiRequest(`/api/v1/hubs/${hubId}`, {
         method: 'PATCH',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        token,
+        fallbackError: 'Hub toggle failed',
       });
-
-      if (res.status === 401) {
-        logout();
-        navigate('/');
-        return;
-      }
-
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Hub toggle failed');
 
       setHubs((prev) => prev.map((h) => (h._id === data.hub._id ? data.hub : h)));
     } catch (err) {
+      if (err instanceof UnauthorizedError) {
+        logout({ expired: true });
+        navigate('/');
+        return;
+      }
       setHubError(err.message || 'Failed to toggle hub');
     } finally {
       setTogglingHubId(null);
@@ -109,18 +98,17 @@ export default function AgentPanel() {
   return (
     <section className="page-container">
       <div className="page-intro">
-        <h1>Agent Operations Panel</h1>
+        <h1>Agent operations panel</h1>
         <p className="subtitle">
-          Advance parcel delivery statuses and manage hub operational availability.
+          Advance parcel delivery statuses and manage hub availability.
         </p>
       </div>
 
       <div className="agent-grid">
-        <div className="card">
-          <h2>Advance Parcel Status</h2>
+        <div className="surface-card">
+          <h2>Advance parcel status</h2>
           <p className="subtitle">
-            Moves a parcel to its next sequential stage (booked → in-transit → out-for-delivery →
-            delivered).
+            Moves a parcel to its next stage (Booked → In transit → Out for delivery → Delivered).
           </p>
 
           {statusError && (
@@ -129,63 +117,67 @@ export default function AgentPanel() {
             </div>
           )}
           {statusMessage && (
-            <div className="alert alert-success" role="status">
-              {statusMessage}
+            <div className="alert alert-success agent-status-result" role="status">
+              <span>{statusMessage}</span>
+              {updatedStatus && <StatusBadge status={updatedStatus} />}
             </div>
           )}
 
           <form onSubmit={handleAdvanceStatus} className="form">
-            <div className="form-group">
-              <label htmlFor="parcelId">Parcel MongoDB ID</label>
-              <input
-                id="parcelId"
-                type="text"
-                value={parcelId}
-                onChange={(e) => setParcelId(e.target.value)}
-                placeholder="Paste parcel _id (e.g., 675...)"
-                required
-              />
-            </div>
-            <button type="submit" className="btn btn-primary" disabled={updating}>
-              {updating ? 'Updating...' : 'Advance to Next Status'}
-            </button>
+            <Input
+              id="parcelId"
+              label="Parcel ID"
+              type="text"
+              value={parcelId}
+              onChange={(e) => setParcelId(e.target.value)}
+              placeholder="Paste parcel ID (e.g., 675...)"
+              required
+            />
+            <Button type="submit" variant="primary" loading={updating}>
+              {updating ? 'Updating...' : 'Advance to next status'}
+            </Button>
           </form>
         </div>
 
-        <div className="card">
-          <h2>Hub Operational Controls</h2>
-          <p className="subtitle">Toggling a hub invalidates the server hub cache.</p>
+        <div className="surface-card">
+          <h2>Hub availability controls</h2>
+          <p className="subtitle">Toggling a hub clears the server hub cache.</p>
 
           {hubError && (
-            <div className="alert alert-error" role="alert">
-              {hubError}
+            <div className="alert alert-error alert-with-action" role="alert">
+              <span>{hubError}</span>
+              <Button variant="outline" size="sm" onClick={fetchHubs}>
+                Retry
+              </Button>
             </div>
           )}
 
           {hubsLoading ? (
             <p className="subtitle">Loading hubs...</p>
+          ) : hubs.length === 0 ? (
+            <p className="subtitle">No hubs found.</p>
           ) : (
             <ul className="hub-list">
               {hubs.map((hub) => (
                 <li key={hub._id} className="hub-item">
                   <div>
                     <strong>{hub.name}</strong>
-                    <div className="hub-meta">
+                    <div className="hub-meta tabular">
                       {hub.city} · {hub.pincode}
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={togglingHubId === hub._id}
-                    className={`btn btn-sm ${hub.isOperational ? 'btn-outline' : 'btn-primary'}`}
+                  <Button
+                    variant={hub.isOperational ? 'outline' : 'primary'}
+                    size="sm"
+                    loading={togglingHubId === hub._id}
                     onClick={() => handleToggleHub(hub._id)}
                   >
                     {togglingHubId === hub._id
                       ? 'Updating...'
                       : hub.isOperational
-                        ? 'Operational (Disable)'
-                        : 'Offline (Enable)'}
-                  </button>
+                        ? 'Available (disable)'
+                        : 'Offline (enable)'}
+                  </Button>
                 </li>
               ))}
             </ul>

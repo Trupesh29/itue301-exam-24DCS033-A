@@ -6,6 +6,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookParcelPage from './pages/BookParcelPage';
 import MyParcelsPage from './pages/MyParcelsPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
@@ -14,8 +15,11 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <div className="app-shell">
+          <a href="#main-content" className="skip-link">
+            Skip to main content
+          </a>
           <NavBar />
-          <main className="main-content">
+          <main id="main-content" className="main-content" tabIndex={-1}>
             <Routes>
               <Route path="/" element={<LoginPage />} />
               <Route
@@ -44,7 +48,7 @@ export default function App() {
                   </ProtectedRoute>
                 }
               />
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </main>
         </div>

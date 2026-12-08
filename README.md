@@ -4,7 +4,14 @@
 **Roll Number:** 24DCS033 | **Batch:** A
 
 ## Project Overview
-SwiftParc is a full-stack courier booking and parcel tracking application built with React (Vite + React Router), Express.js, MongoDB (Mongoose), JWT + bcrypt authentication, `node-cache`, and Node.js `EventEmitter`. Customers register, sign in, book parcels from operational hubs with live charge estimation (authoritatively recalculated on the server), filter their shipments, and cancel booked parcels. Delivery agents access a lazy-loaded Agent Operations Panel to advance parcel statuses sequentially and toggle hub operational availability (invalidating the hub cache).
+SwiftParcel is a full-stack courier booking and parcel tracking application built with React (Vite + React Router v6), Express.js, MongoDB (Mongoose), JWT + bcrypt authentication, `node-cache`, and Node.js `EventEmitter`.
+
+### Key Features
+- **Authentication & Role Guards:** Customer sign-in/registration with inline validation, show/hide password, 1-hour JWT session handling (with expired-session notification), protected routes, and role-based access (`/agent` restricted to `agent` role).
+- **Parcel Booking (`/book`):** Pickup hub selector, Standard vs. Express service cards, live derived shipping-label preview (`round(50 + 20 × weightKg)` and `× 1.5` for Express), authoritative server-side pricing, and copyable tracking ID.
+- **My Parcels (`/my-parcels`):** Connected 4-stage progress tracker (`Booked → In transit → Out for delivery → Delivered`, plus `Cancelled`), clickable summary filter cards synced with the status filter dropdown, client-side search by tracking ID or city, loading skeletons, retry on error, and confirmation modal for cancelling `booked` parcels.
+- **Agent Panel (`/agent`):** Lazy-loaded (`React.lazy` + `Suspense`) operations panel for sequential parcel status updates and hub availability toggling (invalidating the hub cache).
+- **404 Page:** Dedicated not-found route (`*`) with navigation back to the user's dashboard or sign-in.
 
 ---
 
@@ -85,13 +92,15 @@ The SwiftParc API under `/api/v1/` is at **Richardson Maturity Model Level 2**:
 
 | Build Variant | Main JS Bundle (`index-*.js`) | Main JS (gzip) | Separate `AgentPanel` Chunk |
 | :--- | :--- | :--- | :--- |
-| **Before Lazy Loading** (static import) | `186.24 kB` | `59.62 kB` | None (bundled into main) |
-| **After Lazy Loading** (`React.lazy`) | `184.21 kB` | `59.52 kB` | `3.41 kB` (`1.44 kB` gzip) |
+| **Before Lazy Loading** (temporary static import, measured 2026-12-08) | `188.37 kB` | `60.25 kB` | None (bundled into main) |
+| **After Lazy Loading** (`React.lazy`, measured 2026-12-08) | `186.23 kB` | `60.12 kB` | `3.41 kB` (`1.44 kB` gzip) |
 
 ---
 
 ## Hub Cache Performance (`GET /api/v1/hubs`)
-Measured against local Express + MongoDB with `node-cache` (`stdTTL: 60`, key `hubs:all`) using a local Node `fetch` verification script, invalidating via `PATCH /api/v1/hubs/:id` between MISS samples (you may also record equivalent readings in Postman):
+
+### Supplementary Node fetch timings
+The following earlier measurements used a local Node `fetch` script against Express + MongoDB with `node-cache` (`stdTTL: 60`, key `hubs:all`). They are supplementary only; the exam's three MISS and three HIT **Postman** timings remain to be measured.
 
 | Sample | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 | :--- | :--- | :--- |
@@ -101,6 +110,17 @@ Measured against local Express + MongoDB with `node-cache` (`stdTTL: 60`, key `h
 | **Average** | **`10.54 ms`** | **`0.89 ms`** |
 
 **Interpretation:** Serving the hub list from in-memory `node-cache` eliminated the MongoDB round-trip and reduced average response time by ~91.6% (`10.54 ms` on MISS down to `0.89 ms` on HIT).
+
+### Required Postman timings — pending
+
+| Sample | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
+| :--- | :--- | :--- |
+| Reading 1 | Pending | Pending |
+| Reading 2 | Pending | Pending |
+| Reading 3 | Pending | Pending |
+| **Average** | **Pending** | **Pending** |
+
+In Postman, record the response time and `X-Cache` header for three MISS and three HIT responses from `GET /api/v1/hubs`. After each HIT, wait at least 60 seconds or invalidate the cache with an authorized hub toggle before the next MISS. Calculate each average from those six Postman values, replace the pending cells, and add one sentence interpreting the measured difference before submission.
 
 ---
 

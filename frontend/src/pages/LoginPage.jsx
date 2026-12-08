@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../utils/api';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 
-const API_URL = import.meta.env.VITE_API_URL;
-
 export default function LoginPage() {
-  const { token, role, login } = useAuth();
+  const { token, role, login, sessionExpired, clearSessionExpired } = useAuth();
   const navigate = useNavigate();
 
   const [isRegister, setIsRegister] = useState(false);
@@ -31,6 +30,7 @@ export default function LoginPage() {
     setIsRegister(registerMode);
     setError('');
     setSuccessMsg('');
+    clearSessionExpired();
     setShowPassword(false);
     setTouched({ name: false, email: false, password: false });
   };
@@ -66,16 +66,11 @@ export default function LoginPage() {
         ? { name: name.trim(), email: email.trim(), password, phone: phone.trim() }
         : { email: email.trim(), password };
 
-      const res = await fetch(`${API_URL}${endpoint}`, {
+      const data = await apiRequest(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: payload,
+        fallbackError: 'Authentication failed',
       });
-
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Authentication failed');
-      }
 
       if (isRegister) {
         setSuccessMsg('Account created. Sign in below to continue.');
@@ -97,24 +92,23 @@ export default function LoginPage() {
   return (
     <section className="auth-layout">
       <div className="auth-story">
-        <span className="auth-eyebrow">SwiftParcel Courier</span>
+        <span className="auth-eyebrow">SwiftParcel courier</span>
         <h1>Book parcels and track every delivery step.</h1>
         <p className="auth-lead">
-          Choose an operational hub, see your price before booking, and manage active shipments
-          from one place.
+          Choose an available pickup hub, see your price before booking, and manage your
+          shipments from one place.
         </p>
 
         <div className="example-route-card" aria-label="Example parcel route">
           <div className="example-route-header">
             <span className="example-tag">Example route</span>
-            <span className="example-caption">Sample shipment flow</span>
           </div>
           <div className="example-route-steps">
             <div className="example-stop">
               <span className="example-dot example-dot-origin" aria-hidden="true" />
               <div>
                 <strong>Origin</strong>
-                <span>Dispatch hub</span>
+                <span>Pickup hub</span>
               </div>
             </div>
             <div className="example-connector" aria-hidden="true" />
@@ -136,22 +130,10 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <ol className="flow-list">
-          <li className="flow-item">
-            <span className="flow-step tabular">01</span>
-            <div>
-              <div className="flow-title">Book with clear pricing</div>
-              <div className="flow-detail">Compare Standard and Express rates before you confirm.</div>
-            </div>
-          </li>
-          <li className="flow-item">
-            <span className="flow-step tabular">02</span>
-            <div>
-              <div className="flow-title">Manage your parcels</div>
-              <div className="flow-detail">Copy tracking IDs, filter by status, or cancel booked orders.</div>
-            </div>
-          </li>
-        </ol>
+        <ul className="plain-highlights">
+          <li>Compare Standard and Express prices before confirming</li>
+          <li>Copy tracking IDs, filter shipments, or cancel booked orders</li>
+        </ul>
       </div>
 
       <div className="surface-card auth-card">
@@ -185,6 +167,11 @@ export default function LoginPage() {
             : 'Enter your email and password to continue.'}
         </p>
 
+        {sessionExpired && !error && (
+          <div className="alert alert-error" role="alert">
+            Your session has expired. Please sign in again.
+          </div>
+        )}
         {error && (
           <div className="alert alert-error" role="alert">
             {error}

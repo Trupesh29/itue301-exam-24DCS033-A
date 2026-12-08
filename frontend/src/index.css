@@ -86,6 +86,28 @@ body {
   flex-direction: column;
 }
 
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 600;
+  background: var(--primary);
+  color: var(--text-inverse);
+  padding: 8px 14px;
+  border-radius: var(--r-input);
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 16px;
+}
+
+.main-content:focus {
+  outline: none;
+}
+
 /* Header */
 .navbar {
   background: var(--surface);
@@ -170,10 +192,9 @@ body {
 }
 
 .user-role {
-  text-transform: uppercase;
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
+  font-size: 0.75rem;
   color: var(--text-muted);
+  text-transform: capitalize;
 }
 
 @media (max-width: 640px) {
@@ -188,6 +209,12 @@ body {
 
   .nav-user {
     margin-left: 0;
+    flex-wrap: wrap;
+  }
+
+  .user-pill {
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
 }
 
@@ -503,11 +530,8 @@ h2 {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: var(--r-input);
-  padding: 12px;
+  gap: 6px;
+  padding: 4px 0;
 }
 
 @media (max-width: 520px) {
@@ -654,12 +678,21 @@ h2 {
   z-index: 500;
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
   border-radius: var(--r-input);
   box-shadow: var(--sh-md);
   font-size: 0.9rem;
   font-weight: 600;
+}
+
+@media (max-width: 480px) {
+  .toast {
+    left: var(--sp-2);
+    right: var(--sp-2);
+    bottom: var(--sp-2);
+  }
 }
 
 .toast-success {
@@ -695,6 +728,19 @@ h2 {
   border: 1px solid var(--danger-border);
 }
 
+.alert-with-action {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.not-found-box {
+  max-width: 520px;
+  margin: var(--sp-4) auto;
+}
+
 .alert-success {
   background: var(--success-soft);
   color: var(--success);
@@ -704,9 +750,9 @@ h2 {
 /* Existing Page Styles (preserved for Login, Book, MyParcels, AgentPanel until each step) */
 .auth-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(300px, 430px);
+  grid-template-columns: minmax(0, 1.1fr) minmax(300px, 430px);
   gap: var(--sp-4);
-  align-items: center;
+  align-items: start;
   padding: var(--sp-1) 0;
 }
 
@@ -823,15 +869,29 @@ h2 {
 
 .auth-eyebrow {
   display: inline-block;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--primary);
   background: var(--primary-soft);
   padding: 4px 10px;
   border-radius: var(--r-pill);
   margin-bottom: 12px;
+}
+
+.plain-highlights {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.plain-highlights li::before {
+  content: '✓';
+  color: var(--success);
+  font-weight: 700;
+  margin-right: 8px;
 }
 
 .auth-lead {
@@ -950,6 +1010,7 @@ h2 {
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--text);
+  margin-bottom: 6px;
 }
 
 .service-cards {
@@ -1040,9 +1101,8 @@ h2 {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.76rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 0.84rem;
+  font-weight: 650;
 }
 
 .label-service {
@@ -1075,9 +1135,8 @@ h2 {
 
 .route-caption,
 .spec-caption {
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-size: 0.76rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -1099,10 +1158,28 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.route-arrow {
-  font-size: 1.2rem;
-  font-weight: 700;
-  color: var(--primary);
+.route-line-visual {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 48px;
+}
+
+.route-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+}
+
+.route-dot-end {
+  background: var(--success);
+}
+
+.route-dash {
+  flex: 1;
+  border-top: 2px dashed var(--border-strong);
 }
 
 .label-specs {
@@ -1254,10 +1331,8 @@ h2 {
 }
 
 .estimate-caption {
-  font-size: 0.75rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.8rem;
+  font-weight: 600;
   color: var(--primary);
 }
 
@@ -1291,11 +1366,28 @@ h2 {
 
 .overview-item {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1.5px solid var(--border);
   border-radius: var(--r-card);
   padding: 12px var(--sp-2);
   display: flex;
   flex-direction: column;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--dur) var(--ease), background-color var(--dur) var(--ease);
+}
+
+.overview-item:hover {
+  border-color: var(--primary);
+}
+
+.overview-item.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.overview-item:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .overview-label {
@@ -1347,11 +1439,9 @@ h2 {
 
 .tracking-label {
   display: block;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.76rem;
   color: var(--text-muted);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .tracking-id {
@@ -1370,11 +1460,10 @@ h2 {
 .express-tag {
   background: var(--accent);
   color: var(--text);
-  font-size: 0.72rem;
+  font-size: 0.74rem;
   font-weight: 700;
-  padding: 4px 10px;
+  padding: 2px 8px;
   border-radius: var(--r-pill);
-  letter-spacing: 0.04em;
 }
 
 .status-badge {
@@ -1454,17 +1543,30 @@ h2 {
   flex-wrap: wrap;
 }
 
-.parcel-route-banner {
+.parcel-route-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  background: var(--primary-soft);
-  border: 1px solid var(--primary-border);
-  border-radius: var(--r-input);
-  padding: 10px 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
   font-weight: 700;
   color: var(--text);
+}
+
+.service-value-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.agent-status-result {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 .route-city-inline {
@@ -1482,6 +1584,12 @@ h2 {
   gap: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--border);
+}
+
+@media (max-width: 480px) {
+  .parcel-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .skeleton-card {
@@ -1600,6 +1708,7 @@ h2 {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  flex-wrap: wrap;
   padding: 12px;
   background: var(--bg);
   border: 1px solid var(--border);
