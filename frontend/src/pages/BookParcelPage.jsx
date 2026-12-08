@@ -271,11 +271,11 @@ export default function BookParcelPage() {
             <div className="formula-title">
               {serviceType === 'express' ? 'Express price calculation' : 'Standard price calculation'}
             </div>
-            <div className="formula-code tabular">
+            <div className="formula-note tabular">
               {isWeightValid
                 ? serviceType === 'express'
-                  ? `(₹50 base + ₹20 × ${numericWeight} kg) × 1.5 = ₹${estimatedCharge}`
-                  : `₹50 base + ₹20 × ${numericWeight} kg = ₹${estimatedCharge}`
+                  ? `₹50 base + ₹20 × ${numericWeight} kg, then × 1.5 for Express`
+                  : `₹50 base + ₹20 × ${numericWeight} kg`
                 : '₹50 base + ₹20 per kg (× 1.5 for Express)'}
             </div>
           </div>

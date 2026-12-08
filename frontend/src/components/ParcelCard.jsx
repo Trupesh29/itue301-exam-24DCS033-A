@@ -45,7 +45,10 @@ export default function ParcelCard({
             const reached = activeStepIndex >= idx;
             return (
               <div key={step} className={`stepper-item ${reached ? 'reached' : ''}`}>
-                <span className="stepper-dot" />
+                <span
+                  className="stepper-dot"
+                  style={reached ? { backgroundColor: badgeColor } : undefined}
+                />
                 <span>{step}</span>
               </div>
             );
@@ -74,7 +77,7 @@ export default function ParcelCard({
 
       {status === 'booked' && (
         <div className="parcel-card-actions">
-          <span className="cancel-hint">Available while status is booked</span>
+          <span className="cancel-hint">You can cancel before dispatch.</span>
           <button
             type="button"
             className="btn btn-danger btn-sm"

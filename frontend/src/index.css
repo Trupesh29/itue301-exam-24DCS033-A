@@ -485,6 +485,7 @@ h2 {
   justify-content: space-between;
   gap: 12px;
   font-size: 0.9rem;
+  flex-wrap: wrap;
 }
 
 .summary-row dt {
@@ -495,6 +496,7 @@ h2 {
   font-weight: 600;
   text-align: right;
   color: var(--ink);
+  overflow-wrap: anywhere;
 }
 
 .summary-row dd.muted-value {
@@ -519,10 +521,10 @@ h2 {
   margin-bottom: 4px;
 }
 
-.formula-code {
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--ink);
+.formula-note {
+  font-size: 0.84rem;
+  font-weight: 400;
+  color: var(--ink-3);
 }
 
 .estimate-banner {
@@ -808,7 +810,7 @@ h2 {
   font-size: 1.08rem;
   font-weight: 750;
   color: var(--ink);
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .badge-group {
@@ -859,9 +861,11 @@ h2 {
   display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   color: var(--ink-3);
   font-size: 0.73rem;
   font-weight: 500;
+  overflow-wrap: break-word;
 }
 
 .stepper-dot {
