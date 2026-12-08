@@ -1,10 +1,12 @@
 const STATUS_COLOR_MAP = {
-  booked: '#2563eb',
-  'in-transit': '#ea580c',
+  booked: '#2454d6',
+  'in-transit': '#d97706',
   'out-for-delivery': '#7c3aed',
-  delivered: '#16a34a',
-  cancelled: '#6b7280',
+  delivered: '#15803d',
+  cancelled: '#64748b',
 };
+
+const PROGRESS_STEPS = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 
 export default function ParcelCard({
   trackingId,
@@ -16,12 +18,13 @@ export default function ParcelCard({
   onCancel,
   cancelling = false,
 }) {
-  const badgeColor = STATUS_COLOR_MAP[status] || '#6b7280';
+  const badgeColor = STATUS_COLOR_MAP[status] || '#64748b';
+  const activeStepIndex = PROGRESS_STEPS.indexOf(status);
 
   return (
     <article className="parcel-card">
       <div className="parcel-card-top">
-        <div className="parcel-identity">
+        <div>
           <span className="tracking-label">Tracking ID</span>
           <h3 className="tracking-id">{trackingId}</h3>
         </div>
@@ -33,6 +36,22 @@ export default function ParcelCard({
           </span>
         </div>
       </div>
+
+      {status === 'cancelled' ? (
+        <div className="status-cancelled-bar">Shipment cancelled</div>
+      ) : (
+        <div className="status-stepper" aria-label={`Status: ${status}`}>
+          {PROGRESS_STEPS.map((step, idx) => {
+            const reached = activeStepIndex >= idx;
+            return (
+              <div key={step} className={`stepper-item ${reached ? 'reached' : ''}`}>
+                <span className="stepper-dot" />
+                <span className="stepper-label">{step}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       <div className="parcel-metrics">
         <div className="detail-item">
@@ -55,14 +74,14 @@ export default function ParcelCard({
 
       {status === 'booked' && (
         <div className="parcel-card-actions">
-          <span className="cancel-hint">Booked parcels can be cancelled before dispatch.</span>
+          <span className="cancel-hint">Eligible for cancellation while booked</span>
           <button
             type="button"
             className="btn btn-danger btn-sm"
             disabled={cancelling}
             onClick={() => onCancel(trackingId)}
           >
-            {cancelling ? 'Cancelling...' : 'Cancel Parcel'}
+            {cancelling ? 'Cancelling...' : 'Cancel'}
           </button>
         </div>
       )}

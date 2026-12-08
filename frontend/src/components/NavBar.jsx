@@ -1,6 +1,36 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
+function SwiftParcelLogo() {
+  return (
+    <svg
+      width="28"
+      height="28"
+      viewBox="0 0 28 28"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+      className="brand-svg"
+    >
+      <rect width="28" height="28" rx="7" fill="#2454D6" />
+      <path
+        d="M14 5.5L21.5 9.6V18.4L14 22.5L6.5 18.4V9.6L14 5.5Z"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.5 9.6L14 13.7M14 13.7L21.5 9.6M14 13.7V22.5"
+        stroke="#FFFFFF"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="20.5" cy="7.5" r="2.5" fill="#93C5FD" />
+    </svg>
+  );
+}
+
 export default function NavBar() {
   const { customer, token, role, logout } = useAuth();
   const navigate = useNavigate();
@@ -18,8 +48,8 @@ export default function NavBar() {
           to={token ? (role === 'agent' ? '/agent' : '/my-parcels') : '/'}
           className="brand"
         >
-          <span className="brand-mark" aria-hidden="true">SP</span>
-          <span>SwiftParcel</span>
+          <SwiftParcelLogo />
+          <span className="brand-text">SwiftParcel</span>
         </Link>
 
         <nav className="nav-links" aria-label="Primary navigation">
@@ -55,7 +85,8 @@ export default function NavBar() {
           {token && (
             <div className="nav-user">
               <span className="user-pill">
-                {customer?.name} · {role}
+                <span className="user-name">{customer?.name}</span>
+                <span className="user-role">{role}</span>
               </span>
               <button type="button" onClick={handleLogout} className="btn btn-outline btn-sm">
                 Logout

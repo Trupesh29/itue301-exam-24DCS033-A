@@ -4,6 +4,24 @@ import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
+const FLOW_STEPS = [
+  {
+    step: '01',
+    title: 'Book from an operational hub',
+    detail: 'Choose an active dispatch hub, destination city, weight, and Standard or Express service.',
+  },
+  {
+    step: '02',
+    title: 'Receive an instant tracking ID',
+    detail: 'Server-verified pricing locks in your charge and returns a unique SwiftParcel tracking ID.',
+  },
+  {
+    step: '03',
+    title: 'Track status & manage bookings',
+    detail: 'Filter shipments by status in My Parcels or cancel booked orders before dispatch.',
+  },
+];
+
 export default function LoginPage() {
   const { token, role, login } = useAuth();
   const navigate = useNavigate();
@@ -68,7 +86,7 @@ export default function LoginPage() {
       }
 
       if (isRegister) {
-        setSuccessMsg('Customer account created. You can now sign in.');
+        setSuccessMsg('Customer account created. Sign in below to continue.');
         setIsRegister(false);
         setPassword('');
       } else {
@@ -85,20 +103,26 @@ export default function LoginPage() {
   return (
     <section className="auth-layout">
       <div className="auth-intro">
-        <span className="auth-eyebrow">SwiftParcel Logistics</span>
-        <h1>Book, price, and track courier shipments in one place.</h1>
-        <p className="subtitle">
-          Sign in to schedule pickups from operational hubs, get instant standard or express
-          rate estimates, and manage your active parcel bookings.
+        <span className="auth-eyebrow">Courier Booking &amp; Tracking</span>
+        <h1>Ship parcels with transparent rates and real-time status.</h1>
+        <p className="auth-lead">
+          SwiftParcel connects customers and dispatch hubs in one streamlined workspace.
         </p>
-        <ul className="auth-highlights">
-          <li>Operational hub selection with live server-verified pricing</li>
-          <li>Instant tracking ID generation on every confirmed booking</li>
-          <li>Filter shipments by status and cancel booked parcels anytime</li>
-        </ul>
+
+        <ol className="flow-list">
+          {FLOW_STEPS.map((item) => (
+            <li key={item.step} className="flow-item">
+              <span className="flow-step">{item.step}</span>
+              <div>
+                <div className="flow-title">{item.title}</div>
+                <div className="flow-detail">{item.detail}</div>
+              </div>
+            </li>
+          ))}
+        </ol>
       </div>
 
-      <div className="card auth-card">
+      <div className="surface-card auth-card">
         <div className="auth-tabs" role="tablist" aria-label="Authentication mode">
           <button
             type="button"
@@ -121,11 +145,11 @@ export default function LoginPage() {
         </div>
 
         <h2 className="auth-card-title">
-          {isRegister ? 'Create Customer Account' : 'Sign In to Your Account'}
+          {isRegister ? 'Create Customer Account' : 'Sign In to SwiftParcel'}
         </h2>
-        <p className="subtitle">
+        <p className="card-subtitle">
           {isRegister
-            ? 'Public registration creates a standard customer account.'
+            ? 'Public registration creates a customer account.'
             : 'Enter your registered email and password.'}
         </p>
 

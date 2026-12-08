@@ -126,15 +126,17 @@ export default function BookParcelPage() {
 
   return (
     <section className="page-container">
-      <div className="page-intro">
-        <h1>Book a Parcel</h1>
-        <p className="subtitle">
-          Select an operational origin hub, enter shipment details, and confirm your booking.
-        </p>
+      <div className="page-header">
+        <div>
+          <h1>Book a Parcel</h1>
+          <p className="page-subtitle">
+            Dispatch from an operational SwiftParcel hub with instant rate calculation.
+          </p>
+        </div>
       </div>
 
       <div className="booking-layout">
-        <div className="card booking-form-card">
+        <div className="surface-card">
           {error && (
             <div className="alert alert-error" role="alert">
               {error}
@@ -144,9 +146,9 @@ export default function BookParcelPage() {
           {bookedParcel && (
             <div className="alert alert-success booking-success" role="status">
               <div>
-                <strong>Parcel booked successfully!</strong>
+                <strong>Parcel booked successfully</strong>
                 <div className="success-meta">
-                  Tracking ID: <code>{bookedParcel.trackingId}</code> · Charge: ₹
+                  Tracking ID: <code>{bookedParcel.trackingId}</code> · Authoritative Charge: ₹
                   {bookedParcel.charge}
                 </div>
               </div>
@@ -173,13 +175,13 @@ export default function BookParcelPage() {
                 {hubs.map((hub) => (
                   <option key={hub._id} value={hub._id}>
                     {hub.name} ({hub.city} - {hub.pincode})
-                    {!hub.isOperational ? ' [Not Operational]' : ''}
+                    {!hub.isOperational ? ' [Offline]' : ''}
                   </option>
                 ))}
               </select>
               {isSelectedHubOffline && (
                 <span className="field-hint field-hint-warn">
-                  This hub is currently offline; booking will be rejected by the server.
+                  Selected hub is offline; the server rejects bookings from non-operational hubs.
                 </span>
               )}
             </div>
@@ -209,7 +211,7 @@ export default function BookParcelPage() {
                   onChange={(e) => setWeightKg(e.target.value)}
                   required
                 />
-                <span className="field-hint">Allowed range: 0.1 kg – 30 kg</span>
+                <span className="field-hint">Valid range: 0.1 – 30 kg</span>
               </div>
 
               <div className="form-group">
@@ -219,24 +221,10 @@ export default function BookParcelPage() {
                   value={serviceType}
                   onChange={(e) => setServiceType(e.target.value)}
                 >
-                  <option value="standard">Standard (₹50 + ₹20/kg)</option>
-                  <option value="express">Express (1.5× Standard)</option>
+                  <option value="standard">Standard</option>
+                  <option value="express">Express (1.5×)</option>
                 </select>
               </div>
-            </div>
-
-            <div className="estimate-box">
-              <div>
-                <div className="estimate-label">
-                  Estimated charge ({serviceType === 'express' ? 'Express' : 'Standard'})
-                </div>
-                <div className="estimate-sub">
-                  {isWeightValid
-                    ? `${numericWeight} kg · rounded to nearest rupee`
-                    : 'Enter a valid weight (0.1–30 kg)'}
-                </div>
-              </div>
-              <div className="estimate-amount">Estimated charge: ₹{estimatedCharge}</div>
             </div>
 
             <button
@@ -249,40 +237,49 @@ export default function BookParcelPage() {
           </form>
         </div>
 
-        <aside className="card booking-summary-card">
-          <h2>Pricing &amp; Hub Guide</h2>
-          <p className="subtitle">
-            Final charges are verified on the server using the official tariff below.
-          </p>
+        <aside className="surface-card summary-card" aria-live="polite">
+          <div className="summary-header">
+            <h2>Live Shipment Summary</h2>
+            <span className={`hub-pill ${isSelectedHubOffline ? 'hub-pill-warn' : 'hub-pill-ok'}`}>
+              {selectedHub ? (selectedHub.isOperational ? 'Operational' : 'Offline') : 'Loading'}
+            </span>
+          </div>
 
-          <div className="rate-list">
-            <div className={`rate-item ${serviceType === 'standard' ? 'rate-item-active' : ''}`}>
-              <span className="rate-title">Standard Delivery</span>
-              <span className="rate-formula">₹50 base + ₹20 × weight (kg)</span>
+          <dl className="summary-list">
+            <div className="summary-row">
+              <dt>Origin Hub</dt>
+              <dd>{selectedHub ? `${selectedHub.name} (${selectedHub.city})` : '—'}</dd>
             </div>
-            <div className={`rate-item ${serviceType === 'express' ? 'rate-item-active' : ''}`}>
-              <span className="rate-title">Express Delivery</span>
-              <span className="rate-formula">(₹50 + ₹20 × weight) × 1.5</span>
+            <div className="summary-row">
+              <dt>Destination</dt>
+              <dd>{destinationCity.trim() || 'Not entered'}</dd>
+            </div>
+            <div className="summary-row">
+              <dt>Weight</dt>
+              <dd>{isWeightValid ? `${numericWeight} kg` : 'Invalid (0.1–30 kg)'}</dd>
+            </div>
+            <div className="summary-row">
+              <dt>Service Tier</dt>
+              <dd className="capitalize">{serviceType}</dd>
+            </div>
+          </dl>
+
+          <div className="formula-box">
+            <div className="formula-title">
+              {serviceType === 'express' ? 'Express Formula' : 'Standard Formula'}
+            </div>
+            <div className="formula-code">
+              {serviceType === 'express'
+                ? 'round((50 + 20 × weightKg) × 1.5)'
+                : 'round(50 + 20 × weightKg)'}
             </div>
           </div>
 
-          <div className="summary-divider" />
-
-          <div className="summary-meta">
-            <div className="summary-row">
-              <span>Origin Hub</span>
-              <strong>{selectedHub ? `${selectedHub.city} (${selectedHub.pincode})` : '—'}</strong>
-            </div>
-            <div className="summary-row">
-              <span>Hub Status</span>
-              <strong className={isSelectedHubOffline ? 'text-warn' : 'text-ok'}>
-                {selectedHub ? (selectedHub.isOperational ? 'Operational' : 'Offline') : '—'}
-              </strong>
-            </div>
-            <div className="summary-row">
-              <span>Weight Limit</span>
-              <strong>0.1 – 30 kg</strong>
-            </div>
+          <div className="estimate-banner">
+            <span className="estimate-caption">
+              {serviceType === 'express' ? 'Express' : 'Standard'} estimate
+            </span>
+            <strong className="estimate-value">Estimated charge: ₹{estimatedCharge}</strong>
           </div>
         </aside>
       </div>

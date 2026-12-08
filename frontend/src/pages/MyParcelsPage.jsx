@@ -102,6 +102,11 @@ export default function MyParcelsPage() {
       ? parcels
       : parcels.filter((parcel) => parcel.status === statusFilter);
 
+  const activeCount = parcels.filter((p) =>
+    ['booked', 'in-transit', 'out-for-delivery'].includes(p.status)
+  ).length;
+  const deliveredCount = parcels.filter((p) => p.status === 'delivered').length;
+
   const gridClass =
     filteredParcels.length === 1 ? 'parcel-grid parcel-grid-single' : 'parcel-grid';
 
@@ -110,8 +115,8 @@ export default function MyParcelsPage() {
       <div className="page-header">
         <div>
           <h1>My Parcels</h1>
-          <p className="subtitle">
-            View your booked shipments, filter by status, or cancel a booked parcel.
+          <p className="page-subtitle">
+            Review your booked shipments, filter by status, or cancel booked parcels.
           </p>
         </div>
 
@@ -136,6 +141,23 @@ export default function MyParcelsPage() {
         </div>
       </div>
 
+      {!loading && !error && parcels.length > 0 && (
+        <div className="overview-strip" aria-label="Parcel summary">
+          <div className="overview-item">
+            <span className="overview-label">Total Shipments</span>
+            <strong className="overview-value">{parcels.length}</strong>
+          </div>
+          <div className="overview-item">
+            <span className="overview-label">Active</span>
+            <strong className="overview-value">{activeCount}</strong>
+          </div>
+          <div className="overview-item">
+            <span className="overview-label">Delivered</span>
+            <strong className="overview-value">{deliveredCount}</strong>
+          </div>
+        </div>
+      )}
+
       {actionError && (
         <div className="alert alert-error" role="alert">
           {actionError}
@@ -153,7 +175,7 @@ export default function MyParcelsPage() {
       {!loading && !error && parcels.length === 0 && (
         <div className="state-box empty-state">
           <h2>No parcels booked yet</h2>
-          <p className="subtitle">
+          <p className="card-subtitle">
             You haven&apos;t booked any shipments yet. Create your first booking to track it here.
           </p>
           <Link to="/book" className="btn btn-primary">
@@ -165,7 +187,7 @@ export default function MyParcelsPage() {
       {!loading && !error && parcels.length > 0 && filteredParcels.length === 0 && (
         <div className="state-box empty-state">
           <h2>No matching parcels</h2>
-          <p className="subtitle">
+          <p className="card-subtitle">
             No parcels currently have status &ldquo;{statusFilter}&rdquo;.
           </p>
           <button
