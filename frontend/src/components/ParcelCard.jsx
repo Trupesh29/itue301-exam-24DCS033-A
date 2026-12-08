@@ -1,66 +1,56 @@
-const STATUS_COLOR_MAP = {
-  booked: '#2454D6',
-  'in-transit': '#9A5B00',
-  'out-for-delivery': '#7144A5',
-  delivered: '#2F7A6B',
-  cancelled: '#46606F',
-};
-
-const PROGRESS_STEPS = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
+import Button from './ui/Button';
+import ProgressTracker from './ui/ProgressTracker';
+import StatusBadge from './ui/StatusBadge';
 
 export default function ParcelCard({
   trackingId,
+  originCity,
   destinationCity,
   weightKg,
   serviceType,
   status,
   charge,
   onCancel,
+  onCopy,
   cancelling = false,
 }) {
-  const badgeColor = STATUS_COLOR_MAP[status] || '#46606F';
-  const activeStepIndex = PROGRESS_STEPS.indexOf(status);
-
   return (
     <article className="parcel-card">
       <div className="parcel-card-top">
-        <div>
+        <div className="parcel-id-block">
           <span className="tracking-label">Tracking ID</span>
-          <h3 className="tracking-id tabular">{trackingId}</h3>
+          <div className="tracking-id-row">
+            <h3 className="tracking-id tabular">{trackingId}</h3>
+            {onCopy && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onCopy(trackingId)}
+                aria-label={`Copy tracking ID ${trackingId}`}
+              >
+                Copy
+              </Button>
+            )}
+          </div>
         </div>
 
         <div className="badge-group">
           {serviceType === 'express' && <span className="express-tag">EXPRESS</span>}
-          <span className="status-badge" style={{ backgroundColor: badgeColor }}>
-            {status}
-          </span>
+          <StatusBadge status={status} />
         </div>
       </div>
 
-      {status === 'cancelled' ? (
-        <div className="status-cancelled-bar">Status: Cancelled</div>
-      ) : (
-        <div className="status-stepper" aria-label={`Status progression: ${status}`}>
-          {PROGRESS_STEPS.map((step, idx) => {
-            const reached = activeStepIndex >= idx;
-            return (
-              <div key={step} className={`stepper-item ${reached ? 'reached' : ''}`}>
-                <span
-                  className="stepper-dot"
-                  style={reached ? { backgroundColor: badgeColor } : undefined}
-                />
-                <span>{step}</span>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div className="parcel-route-banner">
+        <span className="route-city-inline">{originCity || 'Origin hub'}</span>
+        <span className="route-arrow-inline" aria-hidden="true">
+          →
+        </span>
+        <span className="route-city-inline">{destinationCity}</span>
+      </div>
+
+      <ProgressTracker status={status} />
 
       <div className="parcel-metrics">
-        <div className="detail-item">
-          <span className="detail-label">Destination</span>
-          <span className="detail-value">{destinationCity}</span>
-        </div>
         <div className="detail-item">
           <span className="detail-label">Weight</span>
           <span className="detail-value tabular">{weightKg} kg</span>
@@ -78,14 +68,14 @@ export default function ParcelCard({
       {status === 'booked' && (
         <div className="parcel-card-actions">
           <span className="cancel-hint">You can cancel before dispatch.</span>
-          <button
-            type="button"
-            className="btn btn-danger btn-sm"
-            disabled={cancelling}
+          <Button
+            variant="outline-danger"
+            size="sm"
+            loading={cancelling}
             onClick={() => onCancel(trackingId)}
           >
             {cancelling ? 'Cancelling...' : 'Cancel'}
-          </button>
+          </Button>
         </div>
       )}
     </article>

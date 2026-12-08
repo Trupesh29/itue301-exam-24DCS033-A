@@ -1,6 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { calculateEstimatedCharge } from '../utils/pricing';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import Toast from '../components/ui/Toast';
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -15,9 +19,11 @@ export default function BookParcelPage() {
   const [weightKg, setWeightKg] = useState('1');
   const [serviceType, setServiceType] = useState('standard');
 
+  const [touched, setTouched] = useState({ destination: false, weight: false });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [bookedParcel, setBookedParcel] = useState(null);
+  const [toastMsg, setToastMsg] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -48,26 +54,43 @@ export default function BookParcelPage() {
     };
   }, []);
 
-  // Derive estimated charge directly during render (no separate state)
+  // Derive prices directly during render using the single shared helper (no separate state)
   const numericWeight = Number(weightKg);
   const isWeightValid =
     weightKg !== '' &&
     Number.isFinite(numericWeight) &&
     numericWeight >= 0.1 &&
     numericWeight <= 30;
-  const baseCharge = isWeightValid ? 50 + 20 * numericWeight : 0;
-  const estimatedCharge =
-    baseCharge > 0
-      ? Math.round(serviceType === 'express' ? baseCharge * 1.5 : baseCharge)
-      : 0;
+
+  const standardPrice = calculateEstimatedCharge(weightKg, 'standard');
+  const expressPrice = calculateEstimatedCharge(weightKg, 'express');
+  const estimatedCharge = serviceType === 'express' ? expressPrice : standardPrice;
+
+  const confirmedDestination = destinationCity.trim();
+  const destinationError =
+    touched.destination && !confirmedDestination ? 'Enter a destination city.' : '';
+  const weightError =
+    touched.weight && !isWeightValid ? 'Weight must be between 0.1 and 30 kg.' : '';
 
   const selectedHub = hubs.find((h) => h._id === originHubId);
   const isSelectedHubOffline = selectedHub && !selectedHub.isOperational;
-  const confirmedDestination = destinationCity.trim();
+
+  const handleCopyTrackingId = async () => {
+    if (!bookedParcel?.trackingId) return;
+    try {
+      await navigator.clipboard.writeText(bookedParcel.trackingId);
+      setToastMsg(`Copied ${bookedParcel.trackingId}`);
+      setTimeout(() => setToastMsg(''), 2500);
+    } catch {
+      setToastMsg('Unable to copy automatically.');
+      setTimeout(() => setToastMsg(''), 2500);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (submitting) return;
+    setTouched({ destination: true, weight: true });
     setError('');
     setBookedParcel(null);
 
@@ -76,13 +99,7 @@ export default function BookParcelPage() {
       return;
     }
 
-    if (!confirmedDestination) {
-      setError('Please enter a destination city.');
-      return;
-    }
-
-    if (!isWeightValid) {
-      setError('Weight must be between 0.1 kg and 30 kg.');
+    if (!confirmedDestination || !isWeightValid) {
       return;
     }
 
@@ -118,6 +135,7 @@ export default function BookParcelPage() {
       setDestinationCity('');
       setWeightKg('1');
       setServiceType('standard');
+      setTouched({ destination: false, weight: false });
     } catch (err) {
       setError(err.message || 'Booking failed. Please check your connection.');
     } finally {
@@ -130,11 +148,11 @@ export default function BookParcelPage() {
       <div className="page-intro">
         <h1>Book a parcel</h1>
         <p className="page-subtitle">
-          Choose an operational dispatch hub and confirm your shipment details.
+          Enter shipment details to generate your SwiftParcel shipping label.
         </p>
       </div>
 
-      <div className="booking-workspace">
+      <div className="booking-grid">
         <div className="surface-card">
           {error && (
             <div className="alert alert-error" role="alert">
@@ -151,9 +169,14 @@ export default function BookParcelPage() {
                   {bookedParcel.charge}
                 </div>
               </div>
-              <Link to="/my-parcels" className="btn btn-outline btn-sm">
-                View My Parcels
-              </Link>
+              <div className="booking-success-actions">
+                <Button variant="outline" size="sm" onClick={handleCopyTrackingId}>
+                  Copy ID
+                </Button>
+                <Link to="/my-parcels" className="btn btn-primary btn-sm">
+                  View my parcels
+                </Link>
+              </div>
             </div>
           )}
 
@@ -180,116 +203,161 @@ export default function BookParcelPage() {
               </select>
               {isSelectedHubOffline && (
                 <span className="field-hint field-hint-warn">
-                  This hub is currently offline; the server will reject bookings from it.
+                  This hub is currently offline; bookings from it will be rejected.
                 </span>
               )}
             </div>
 
-            <div className="form-group">
-              <label htmlFor="destinationCity">Destination city</label>
-              <input
+            <div className="form-row">
+              <Input
                 id="destinationCity"
+                label="Destination city"
                 type="text"
                 value={destinationCity}
                 onChange={(e) => setDestinationCity(e.target.value)}
+                onBlur={() => setTouched((prev) => ({ ...prev, destination: true }))}
                 placeholder="e.g., Bengaluru"
+                error={destinationError}
+                required
+              />
+
+              <Input
+                id="weightKg"
+                label="Weight (kg)"
+                type="number"
+                step="0.1"
+                min="0.1"
+                max="30"
+                value={weightKg}
+                onChange={(e) => setWeightKg(e.target.value)}
+                onBlur={() => setTouched((prev) => ({ ...prev, weight: true }))}
+                hint="0.1 to 30 kg"
+                error={weightError}
                 required
               />
             </div>
 
-            <div className="form-row">
-              <div className="form-group">
-                <label htmlFor="weightKg">Weight (kg)</label>
-                <input
-                  id="weightKg"
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  max="30"
-                  value={weightKg}
-                  onChange={(e) => setWeightKg(e.target.value)}
-                  required
-                />
-                <span className="field-hint">Allowed range: 0.1 to 30 kg</span>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="serviceType">Service type</label>
-                <select
-                  id="serviceType"
-                  value={serviceType}
-                  onChange={(e) => setServiceType(e.target.value)}
+            <fieldset className="service-fieldset">
+              <legend className="service-legend">Service type</legend>
+              <div className="service-cards">
+                <label
+                  className={`service-card ${serviceType === 'standard' ? 'selected' : ''}`}
                 >
-                  <option value="standard">Standard</option>
-                  <option value="express">Express (1.5×)</option>
-                </select>
-              </div>
-            </div>
+                  <input
+                    type="radio"
+                    name="serviceType"
+                    value="standard"
+                    checked={serviceType === 'standard'}
+                    onChange={() => setServiceType('standard')}
+                    className="sr-only"
+                  />
+                  <div className="service-card-top">
+                    <span className="service-name">Standard</span>
+                    <span className="service-price tabular">
+                      {isWeightValid ? `₹${standardPrice}` : '—'}
+                    </span>
+                  </div>
+                  <span className="service-desc">₹50 base + ₹20 per kg</span>
+                </label>
 
-            <button
+                <label
+                  className={`service-card ${serviceType === 'express' ? 'selected' : ''}`}
+                >
+                  <input
+                    type="radio"
+                    name="serviceType"
+                    value="express"
+                    checked={serviceType === 'express'}
+                    onChange={() => setServiceType('express')}
+                    className="sr-only"
+                  />
+                  <div className="service-card-top">
+                    <span className="service-name">
+                      Express <span className="express-tag">PRIORITY</span>
+                    </span>
+                    <span className="service-price tabular">
+                      {isWeightValid ? `₹${expressPrice}` : '—'}
+                    </span>
+                  </div>
+                  <span className="service-desc">1.5× Standard rate</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <Button
               type="submit"
-              className="btn btn-primary btn-lg"
-              disabled={submitting || hubsLoading}
+              variant="primary"
+              size="lg"
+              loading={submitting}
+              disabled={hubsLoading}
             >
               {submitting ? 'Booking parcel...' : 'Confirm booking'}
-            </button>
+            </Button>
           </form>
         </div>
 
-        <aside className="preview-panel" aria-live="polite">
-          <div className="summary-header">
-            <h2>Shipment preview</h2>
-            <span className={`hub-pill ${isSelectedHubOffline ? 'hub-pill-warn' : 'hub-pill-ok'}`}>
-              {selectedHub ? (selectedHub.isOperational ? 'Operational' : 'Offline') : 'Loading'}
-            </span>
+        <aside className="shipping-label" aria-live="polite">
+          <div className="label-header">
+            <span className="label-brand">SWIFTPARCEL LABEL</span>
+            <span className="label-service capitalize">{serviceType}</span>
           </div>
 
-          <dl className="summary-list">
-            <div className="summary-row">
-              <dt>Origin hub</dt>
-              <dd>{selectedHub ? `${selectedHub.name} (${selectedHub.city})` : '—'}</dd>
+          <div className="label-route">
+            <div className="route-point">
+              <span className="route-caption">FROM</span>
+              <strong className="route-city">
+                {selectedHub ? selectedHub.city : 'Select hub'}
+              </strong>
+              <span className="route-sub">
+                {selectedHub ? `${selectedHub.name} (${selectedHub.pincode})` : '—'}
+              </span>
             </div>
-            <div className="summary-row">
-              <dt>Destination</dt>
-              <dd className={confirmedDestination ? '' : 'muted-value'}>
-                {confirmedDestination || 'Waiting for city'}
-              </dd>
+            <div className="route-arrow" aria-hidden="true">
+              →
             </div>
-            <div className="summary-row">
-              <dt>Weight</dt>
-              <dd className="tabular">
-                {isWeightValid ? `${numericWeight} kg` : 'Enter 0.1–30 kg'}
-              </dd>
+            <div className="route-point route-point-right">
+              <span className="route-caption">TO</span>
+              <strong className={`route-city ${confirmedDestination ? '' : 'muted-value'}`}>
+                {confirmedDestination || 'Destination'}
+              </strong>
+              <span className="route-sub">
+                {confirmedDestination ? 'Recipient city' : 'Enter city'}
+              </span>
             </div>
-            <div className="summary-row">
-              <dt>Service</dt>
-              <dd className="capitalize">{serviceType}</dd>
-            </div>
-          </dl>
+          </div>
 
-          <div className="formula-box">
-            <div className="formula-title">
-              {serviceType === 'express' ? 'Express price calculation' : 'Standard price calculation'}
+          <div className="label-specs">
+            <div>
+              <span className="spec-caption">WEIGHT</span>
+              <strong className="spec-value tabular">
+                {isWeightValid ? `${numericWeight} kg` : '—'}
+              </strong>
             </div>
-            <div className="formula-note tabular">
+            <div>
+              <span className="spec-caption">SERVICE</span>
+              <strong className="spec-value capitalize">{serviceType}</strong>
+            </div>
+          </div>
+
+          <div className="label-breakdown">
+            <span className="spec-caption">PRICE BREAKDOWN</span>
+            <div className="breakdown-line tabular">
               {isWeightValid
                 ? serviceType === 'express'
-                  ? `₹50 base + ₹20 × ${numericWeight} kg, then × 1.5 for Express`
+                  ? `(₹50 base + ₹20 × ${numericWeight} kg) × 1.5`
                   : `₹50 base + ₹20 × ${numericWeight} kg`
-                : '₹50 base + ₹20 per kg (× 1.5 for Express)'}
+                : 'Enter a valid weight (0.1–30 kg)'}
             </div>
           </div>
 
-          <div className="estimate-banner">
-            <span className="estimate-caption">
-              {serviceType === 'express' ? 'Express' : 'Standard'} estimate
-            </span>
-            <strong className="estimate-value tabular">
-              Estimated charge: ₹{estimatedCharge}
-            </strong>
+          <div className="label-total">
+            <span className="label-total-caption">Estimated charge</span>
+            <strong className="label-total-amount tabular">₹{estimatedCharge}</strong>
           </div>
         </aside>
       </div>
+
+      <Toast message={toastMsg} onDismiss={() => setToastMsg('')} />
     </section>
   );
 }

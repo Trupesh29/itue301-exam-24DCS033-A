@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Button from './ui/Button';
 
 function SwiftParcelLogo() {
   return (
@@ -12,7 +13,7 @@ function SwiftParcelLogo() {
       aria-hidden="true"
       className="brand-svg"
     >
-      <rect width="28" height="28" rx="7" fill="#2454D6" />
+      <rect width="28" height="28" rx="6" fill="#1F4FD8" />
       <path
         d="M14 5.5L21.5 9.6V18.4L14 22.5L6.5 18.4V9.6L14 5.5Z"
         stroke="#FFFFFF"
@@ -26,7 +27,7 @@ function SwiftParcelLogo() {
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <circle cx="20.5" cy="7.5" r="2.5" fill="#93C5FD" />
+      <circle cx="20.5" cy="7.5" r="2.5" fill="#FFB703" />
     </svg>
   );
 }
@@ -55,7 +56,7 @@ export default function NavBar() {
         <nav className="nav-links" aria-label="Primary navigation">
           {!token && (
             <Link to="/" className={`nav-link ${pathname === '/' ? 'active' : ''}`}>
-              Sign In
+              Sign in
             </Link>
           )}
           {token && role === 'customer' && (
@@ -64,13 +65,13 @@ export default function NavBar() {
                 to="/book"
                 className={`nav-link ${pathname === '/book' ? 'active' : ''}`}
               >
-                Book Parcel
+                Book parcel
               </Link>
               <Link
                 to="/my-parcels"
                 className={`nav-link ${pathname === '/my-parcels' ? 'active' : ''}`}
               >
-                My Parcels
+                My parcels
               </Link>
             </>
           )}
@@ -79,7 +80,7 @@ export default function NavBar() {
               to="/agent"
               className={`nav-link ${pathname === '/agent' ? 'active' : ''}`}
             >
-              Agent Panel
+              Agent panel
             </Link>
           )}
           {token && (
@@ -88,9 +89,9 @@ export default function NavBar() {
                 <span className="user-name">{customer?.name}</span>
                 <span className="user-role">{role}</span>
               </span>
-              <button type="button" onClick={handleLogout} className="btn btn-outline btn-sm">
+              <Button variant="outline" size="sm" onClick={handleLogout}>
                 Logout
-              </button>
+              </Button>
             </div>
           )}
         </nav>

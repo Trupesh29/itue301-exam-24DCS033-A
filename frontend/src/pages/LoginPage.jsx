@@ -1,26 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
 
 const API_URL = import.meta.env.VITE_API_URL;
-
-const FLOW_STEPS = [
-  {
-    step: '01',
-    title: 'Book from an operational hub',
-    detail: 'Choose an active dispatch hub, destination city, weight, and Standard or Express service.',
-  },
-  {
-    step: '02',
-    title: 'Receive an instant tracking ID',
-    detail: 'Server-verified pricing locks in your charge and returns a unique SwiftParcel tracking ID.',
-  },
-  {
-    step: '03',
-    title: 'Track status & manage bookings',
-    detail: 'Filter shipments by status in My Parcels or cancel booked orders before dispatch.',
-  },
-];
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();
@@ -31,6 +15,8 @@ export default function LoginPage() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [touched, setTouched] = useState({ name: false, email: false, password: false });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -45,26 +31,32 @@ export default function LoginPage() {
     setIsRegister(registerMode);
     setError('');
     setSuccessMsg('');
+    setShowPassword(false);
+    setTouched({ name: false, email: false, password: false });
   };
+
+  const nameError = isRegister && touched.name && !name.trim() ? 'Enter your full name.' : '';
+  const emailError =
+    touched.email && (!email.trim() || !email.includes('@'))
+      ? 'Enter a valid email address.'
+      : '';
+  const passwordError =
+    touched.password && (!password || (isRegister && password.length < 6))
+      ? isRegister
+        ? 'Password must be at least 6 characters.'
+        : 'Enter your password.'
+      : '';
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (loading) return;
+    setTouched({ name: true, email: true, password: true });
     setError('');
     setSuccessMsg('');
 
-    if (isRegister && !name.trim()) {
-      setError('Full name is required.');
-      return;
-    }
-    if (!email.trim() || !password) {
-      setError('Email and password are required.');
-      return;
-    }
-    if (isRegister && password.length < 6) {
-      setError('Password must be at least 6 characters.');
-      return;
-    }
+    if (isRegister && !name.trim()) return;
+    if (!email.trim() || !email.includes('@')) return;
+    if (!password || (isRegister && password.length < 6)) return;
 
     setLoading(true);
 
@@ -86,9 +78,11 @@ export default function LoginPage() {
       }
 
       if (isRegister) {
-        setSuccessMsg('Customer account created. Sign in below to continue.');
+        setSuccessMsg('Account created. Sign in below to continue.');
         setIsRegister(false);
         setPassword('');
+        setShowPassword(false);
+        setTouched({ name: false, email: false, password: false });
       } else {
         login(data.customer, data.token);
         navigate(data.customer.role === 'agent' ? '/agent' : '/my-parcels');
@@ -103,40 +97,60 @@ export default function LoginPage() {
   return (
     <section className="auth-layout">
       <div className="auth-story">
-        <span className="auth-eyebrow">Courier Booking &amp; Tracking</span>
-        <h1>Ship parcels with transparent rates and clear status tracking.</h1>
+        <span className="auth-eyebrow">SwiftParcel Courier</span>
+        <h1>Book parcels and track every delivery step.</h1>
         <p className="auth-lead">
-          Book from operational hubs, receive an instant tracking ID, and manage parcel status.
+          Choose an operational hub, see your price before booking, and manage active shipments
+          from one place.
         </p>
 
-        <svg
-          className="story-graphic"
-          width="100%"
-          height="54"
-          viewBox="0 0 360 54"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-        >
-          <rect x="1" y="1" width="358" height="52" rx="12" fill="#FFFDFC" stroke="#E5DFDA" />
-          <circle cx="38" cy="27" r="9" fill="#EAF0FF" stroke="#2454D6" strokeWidth="2" />
-          <path d="M53 27H165" stroke="#C5D5FC" strokeWidth="2" strokeDasharray="5 4" />
-          <rect x="167" y="15" width="26" height="24" rx="6" fill="#2454D6" />
-          <path d="M174 23H186M174 28H183" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
-          <path d="M199 27H307" stroke="#C5D5FC" strokeWidth="2" strokeDasharray="5 4" />
-          <circle cx="322" cy="27" r="9" fill="#DFF0EA" stroke="#2F7A6B" strokeWidth="2" />
-        </svg>
+        <div className="example-route-card" aria-label="Example parcel route">
+          <div className="example-route-header">
+            <span className="example-tag">Example route</span>
+            <span className="example-caption">Sample shipment flow</span>
+          </div>
+          <div className="example-route-steps">
+            <div className="example-stop">
+              <span className="example-dot example-dot-origin" aria-hidden="true" />
+              <div>
+                <strong>Origin</strong>
+                <span>Dispatch hub</span>
+              </div>
+            </div>
+            <div className="example-connector" aria-hidden="true" />
+            <div className="example-stop">
+              <span className="example-dot example-dot-transit" aria-hidden="true" />
+              <div>
+                <strong>In transit</strong>
+                <span>On the way</span>
+              </div>
+            </div>
+            <div className="example-connector" aria-hidden="true" />
+            <div className="example-stop">
+              <span className="example-dot example-dot-dest" aria-hidden="true" />
+              <div>
+                <strong>Destination</strong>
+                <span>Delivered</span>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <ol className="flow-list">
-          {FLOW_STEPS.map((item) => (
-            <li key={item.step} className="flow-item">
-              <span className="flow-step tabular">{item.step}</span>
-              <div>
-                <div className="flow-title">{item.title}</div>
-                <div className="flow-detail">{item.detail}</div>
-              </div>
-            </li>
-          ))}
+          <li className="flow-item">
+            <span className="flow-step tabular">01</span>
+            <div>
+              <div className="flow-title">Book with clear pricing</div>
+              <div className="flow-detail">Compare Standard and Express rates before you confirm.</div>
+            </div>
+          </li>
+          <li className="flow-item">
+            <span className="flow-step tabular">02</span>
+            <div>
+              <div className="flow-title">Manage your parcels</div>
+              <div className="flow-detail">Copy tracking IDs, filter by status, or cancel booked orders.</div>
+            </div>
+          </li>
         </ol>
       </div>
 
@@ -149,7 +163,7 @@ export default function LoginPage() {
             className={`auth-tab ${!isRegister ? 'active' : ''}`}
             onClick={() => switchMode(false)}
           >
-            Sign In
+            Sign in
           </button>
           <button
             type="button"
@@ -163,12 +177,12 @@ export default function LoginPage() {
         </div>
 
         <h2 className="auth-card-title">
-          {isRegister ? 'Create Customer Account' : 'Sign In to SwiftParcel'}
+          {isRegister ? 'Create customer account' : 'Sign in to SwiftParcel'}
         </h2>
         <p className="card-subtitle">
           {isRegister
-            ? 'Public registration creates a customer account.'
-            : 'Enter your registered email and password.'}
+            ? 'Register as a customer to book and track parcels.'
+            : 'Enter your email and password to continue.'}
         </p>
 
         {error && (
@@ -184,64 +198,71 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="form" noValidate>
           {isRegister && (
-            <>
-              <div className="form-group">
-                <label htmlFor="name">Full Name</label>
-                <input
-                  id="name"
-                  type="text"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your full name"
-                  required
-                />
-              </div>
+            <div className="form-row">
+              <Input
+                id="name"
+                label="Full name"
+                type="text"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onBlur={() => setTouched((prev) => ({ ...prev, name: true }))}
+                placeholder="Your full name"
+                error={nameError}
+                required
+              />
 
-              <div className="form-group">
-                <label htmlFor="phone">Phone Number</label>
-                <input
-                  id="phone"
-                  type="tel"
-                  autoComplete="tel"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder="10-digit mobile number"
-                />
-              </div>
-            </>
+              <Input
+                id="phone"
+                label="Phone number"
+                type="tel"
+                autoComplete="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="10-digit number"
+              />
+            </div>
           )}
 
-          <div className="form-group">
-            <label htmlFor="email">Email Address</label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              required
-            />
-          </div>
+          <Input
+            id="email"
+            label="Email address"
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setTouched((prev) => ({ ...prev, email: true }))}
+            placeholder="you@example.com"
+            error={emailError}
+            required
+          />
 
-          <div className="form-group">
-            <label htmlFor="password">Password</label>
-            <input
-              id="password"
-              type="password"
-              autoComplete={isRegister ? 'new-password' : 'current-password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Minimum 6 characters"
-              minLength={6}
-              required
-            />
-          </div>
+          <Input
+            id="password"
+            label="Password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete={isRegister ? 'new-password' : 'current-password'}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            onBlur={() => setTouched((prev) => ({ ...prev, password: true }))}
+            placeholder="Minimum 6 characters"
+            error={passwordError}
+            required
+            rightSlot={
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+              >
+                {showPassword ? 'Hide' : 'Show'}
+              </button>
+            }
+          />
 
-          <button type="submit" className="btn btn-primary btn-lg" disabled={loading}>
-            {loading ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'}
-          </button>
+          <Button type="submit" variant="primary" size="lg" loading={loading}>
+            {loading ? 'Please wait...' : isRegister ? 'Create account' : 'Sign in'}
+          </Button>
         </form>
       </div>
     </section>
