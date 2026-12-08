@@ -92,8 +92,8 @@ The SwiftParc API under `/api/v1/` is at **Richardson Maturity Model Level 2**:
 
 | Build Variant | Main JS Bundle (`index-*.js`) | Main JS (gzip) | Separate `AgentPanel` Chunk |
 | :--- | :--- | :--- | :--- |
-| **Before Lazy Loading** (temporary static import, measured 2026-12-08) | `188.37 kB` | `60.25 kB` | None (bundled into main) |
-| **After Lazy Loading** (`React.lazy`, measured 2026-12-08) | `186.23 kB` | `60.12 kB` | `3.41 kB` (`1.44 kB` gzip) |
+| **Before Lazy Loading** (temporary static import, measured 2026-12-08) | `197.68 kB` | `62.70 kB` | None (bundled into main) |
+| **After Lazy Loading** (`React.lazy`, measured 2026-12-08) | `195.72 kB` | `62.63 kB` | `3.29 kB` (`1.39 kB` gzip) |
 
 ---
 
@@ -111,16 +111,16 @@ The following earlier measurements used a local Node `fetch` script against Expr
 
 **Interpretation:** Serving the hub list from in-memory `node-cache` eliminated the MongoDB round-trip and reduced average response time by ~91.6% (`10.54 ms` on MISS down to `0.89 ms` on HIT).
 
-### Required Postman timings — pending
+### Postman timings — incomplete (one pair captured)
 
 | Sample | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 | :--- | :--- | :--- |
-| Reading 1 | Pending | Pending |
+| Reading 1 | `192` | `12` |
 | Reading 2 | Pending | Pending |
 | Reading 3 | Pending | Pending |
-| **Average** | **Pending** | **Pending** |
+| **Average** | **Not calculated** | **Not calculated** |
 
-In Postman, record the response time and `X-Cache` header for three MISS and three HIT responses from `GET /api/v1/hubs`. After each HIT, wait at least 60 seconds or invalidate the cache with an authorized hub toggle before the next MISS. Calculate each average from those six Postman values, replace the pending cells, and add one sentence interpreting the measured difference before submission.
+Only one genuine Postman pair has been captured so far: MISS 192 ms, then immediate HIT 12 ms. The two remaining pairs and three-sample averages are not verified. In Postman, record two additional pairs from `GET /api/v1/hubs`; after each HIT, wait at least 60 seconds or invalidate the cache with an authorized agent hub toggle before the next MISS. Calculate averages from all three Postman values before submission. In the single observed pair, the HIT was 180 ms faster; this one sample does not establish typical performance.
 
 ---
 
