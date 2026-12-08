@@ -104,7 +104,7 @@ export default function LoginPage() {
     <section className="auth-layout">
       <div className="auth-intro">
         <span className="auth-eyebrow">Courier Booking &amp; Tracking</span>
-        <h1>Ship parcels with transparent rates and real-time status.</h1>
+        <h1>Ship parcels with transparent rates and clear status tracking.</h1>
         <p className="auth-lead">
           SwiftParcel connects customers and dispatch hubs in one streamlined workspace.
         </p>
