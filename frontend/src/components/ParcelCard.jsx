@@ -1,9 +1,9 @@
 const STATUS_COLOR_MAP = {
-  booked: '#2454d6',
-  'in-transit': '#d97706',
-  'out-for-delivery': '#7c3aed',
-  delivered: '#15803d',
-  cancelled: '#64748b',
+  booked: '#2454D6',
+  'in-transit': '#9A5B00',
+  'out-for-delivery': '#7144A5',
+  delivered: '#2F7A6B',
+  cancelled: '#46606F',
 };
 
 const PROGRESS_STEPS = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
@@ -18,7 +18,7 @@ export default function ParcelCard({
   onCancel,
   cancelling = false,
 }) {
-  const badgeColor = STATUS_COLOR_MAP[status] || '#64748b';
+  const badgeColor = STATUS_COLOR_MAP[status] || '#46606F';
   const activeStepIndex = PROGRESS_STEPS.indexOf(status);
 
   return (
@@ -26,7 +26,7 @@ export default function ParcelCard({
       <div className="parcel-card-top">
         <div>
           <span className="tracking-label">Tracking ID</span>
-          <h3 className="tracking-id">{trackingId}</h3>
+          <h3 className="tracking-id tabular">{trackingId}</h3>
         </div>
 
         <div className="badge-group">
@@ -38,15 +38,15 @@ export default function ParcelCard({
       </div>
 
       {status === 'cancelled' ? (
-        <div className="status-cancelled-bar">Shipment cancelled</div>
+        <div className="status-cancelled-bar">Status: Cancelled</div>
       ) : (
-        <div className="status-stepper" aria-label={`Status: ${status}`}>
+        <div className="status-stepper" aria-label={`Status progression: ${status}`}>
           {PROGRESS_STEPS.map((step, idx) => {
             const reached = activeStepIndex >= idx;
             return (
               <div key={step} className={`stepper-item ${reached ? 'reached' : ''}`}>
                 <span className="stepper-dot" />
-                <span className="stepper-label">{step}</span>
+                <span>{step}</span>
               </div>
             );
           })}
@@ -60,7 +60,7 @@ export default function ParcelCard({
         </div>
         <div className="detail-item">
           <span className="detail-label">Weight</span>
-          <span className="detail-value">{weightKg} kg</span>
+          <span className="detail-value tabular">{weightKg} kg</span>
         </div>
         <div className="detail-item">
           <span className="detail-label">Service</span>
@@ -68,13 +68,13 @@ export default function ParcelCard({
         </div>
         <div className="detail-item">
           <span className="detail-label">Charge</span>
-          <span className="detail-value price">₹{charge}</span>
+          <span className="detail-value price tabular">₹{charge}</span>
         </div>
       </div>
 
       {status === 'booked' && (
         <div className="parcel-card-actions">
-          <span className="cancel-hint">Eligible for cancellation while booked</span>
+          <span className="cancel-hint">Available while status is booked</span>
           <button
             type="button"
             className="btn btn-danger btn-sm"

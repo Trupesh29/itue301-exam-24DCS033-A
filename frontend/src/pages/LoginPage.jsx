@@ -102,17 +102,35 @@ export default function LoginPage() {
 
   return (
     <section className="auth-layout">
-      <div className="auth-intro">
+      <div className="auth-story">
         <span className="auth-eyebrow">Courier Booking &amp; Tracking</span>
         <h1>Ship parcels with transparent rates and clear status tracking.</h1>
         <p className="auth-lead">
-          SwiftParcel connects customers and dispatch hubs in one streamlined workspace.
+          Book from operational hubs, receive an instant tracking ID, and manage parcel status.
         </p>
+
+        <svg
+          className="story-graphic"
+          width="100%"
+          height="54"
+          viewBox="0 0 360 54"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <rect x="1" y="1" width="358" height="52" rx="12" fill="#FFFDFC" stroke="#E5DFDA" />
+          <circle cx="38" cy="27" r="9" fill="#EAF0FF" stroke="#2454D6" strokeWidth="2" />
+          <path d="M53 27H165" stroke="#C5D5FC" strokeWidth="2" strokeDasharray="5 4" />
+          <rect x="167" y="15" width="26" height="24" rx="6" fill="#2454D6" />
+          <path d="M174 23H186M174 28H183" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" />
+          <path d="M199 27H307" stroke="#C5D5FC" strokeWidth="2" strokeDasharray="5 4" />
+          <circle cx="322" cy="27" r="9" fill="#DFF0EA" stroke="#2F7A6B" strokeWidth="2" />
+        </svg>
 
         <ol className="flow-list">
           {FLOW_STEPS.map((item) => (
             <li key={item.step} className="flow-item">
-              <span className="flow-step">{item.step}</span>
+              <span className="flow-step tabular">{item.step}</span>
               <div>
                 <div className="flow-title">{item.title}</div>
                 <div className="flow-detail">{item.detail}</div>

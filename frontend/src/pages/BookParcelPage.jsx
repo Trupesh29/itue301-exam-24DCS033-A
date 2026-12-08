@@ -63,6 +63,7 @@ export default function BookParcelPage() {
 
   const selectedHub = hubs.find((h) => h._id === originHubId);
   const isSelectedHubOffline = selectedHub && !selectedHub.isOperational;
+  const confirmedDestination = destinationCity.trim();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -75,7 +76,7 @@ export default function BookParcelPage() {
       return;
     }
 
-    if (!destinationCity.trim()) {
+    if (!confirmedDestination) {
       setError('Please enter a destination city.');
       return;
     }
@@ -96,7 +97,7 @@ export default function BookParcelPage() {
         },
         body: JSON.stringify({
           originHubId,
-          destinationCity: destinationCity.trim(),
+          destinationCity: confirmedDestination,
           weightKg: numericWeight,
           serviceType,
         }),
@@ -126,16 +127,14 @@ export default function BookParcelPage() {
 
   return (
     <section className="page-container">
-      <div className="page-header">
-        <div>
-          <h1>Book a Parcel</h1>
-          <p className="page-subtitle">
-            Dispatch from an operational SwiftParcel hub with instant rate calculation.
-          </p>
-        </div>
+      <div className="page-intro">
+        <h1>Book a parcel</h1>
+        <p className="page-subtitle">
+          Choose an operational dispatch hub and confirm your shipment details.
+        </p>
       </div>
 
-      <div className="booking-layout">
+      <div className="booking-workspace">
         <div className="surface-card">
           {error && (
             <div className="alert alert-error" role="alert">
@@ -146,9 +145,9 @@ export default function BookParcelPage() {
           {bookedParcel && (
             <div className="alert alert-success booking-success" role="status">
               <div>
-                <strong>Parcel booked successfully</strong>
-                <div className="success-meta">
-                  Tracking ID: <code>{bookedParcel.trackingId}</code> · Authoritative Charge: ₹
+                <strong>Parcel booked</strong>
+                <div className="success-meta tabular">
+                  Tracking ID: <code>{bookedParcel.trackingId}</code> · Charge: ₹
                   {bookedParcel.charge}
                 </div>
               </div>
@@ -160,7 +159,7 @@ export default function BookParcelPage() {
 
           <form onSubmit={handleSubmit} className="form" noValidate>
             <div className="form-group">
-              <label htmlFor="originHub">Origin Hub</label>
+              <label htmlFor="originHub">Origin hub</label>
               <select
                 id="originHub"
                 value={originHubId}
@@ -181,13 +180,13 @@ export default function BookParcelPage() {
               </select>
               {isSelectedHubOffline && (
                 <span className="field-hint field-hint-warn">
-                  Selected hub is offline; the server rejects bookings from non-operational hubs.
+                  This hub is currently offline; the server will reject bookings from it.
                 </span>
               )}
             </div>
 
             <div className="form-group">
-              <label htmlFor="destinationCity">Destination City</label>
+              <label htmlFor="destinationCity">Destination city</label>
               <input
                 id="destinationCity"
                 type="text"
@@ -211,11 +210,11 @@ export default function BookParcelPage() {
                   onChange={(e) => setWeightKg(e.target.value)}
                   required
                 />
-                <span className="field-hint">Valid range: 0.1 – 30 kg</span>
+                <span className="field-hint">Allowed range: 0.1 to 30 kg</span>
               </div>
 
               <div className="form-group">
-                <label htmlFor="serviceType">Service Type</label>
+                <label htmlFor="serviceType">Service type</label>
                 <select
                   id="serviceType"
                   value={serviceType}
@@ -232,14 +231,14 @@ export default function BookParcelPage() {
               className="btn btn-primary btn-lg"
               disabled={submitting || hubsLoading}
             >
-              {submitting ? 'Booking Parcel...' : 'Confirm Booking'}
+              {submitting ? 'Booking parcel...' : 'Confirm booking'}
             </button>
           </form>
         </div>
 
-        <aside className="surface-card summary-card" aria-live="polite">
+        <aside className="preview-panel" aria-live="polite">
           <div className="summary-header">
-            <h2>Live Shipment Summary</h2>
+            <h2>Shipment preview</h2>
             <span className={`hub-pill ${isSelectedHubOffline ? 'hub-pill-warn' : 'hub-pill-ok'}`}>
               {selectedHub ? (selectedHub.isOperational ? 'Operational' : 'Offline') : 'Loading'}
             </span>
@@ -247,28 +246,32 @@ export default function BookParcelPage() {
 
           <dl className="summary-list">
             <div className="summary-row">
-              <dt>Origin Hub</dt>
+              <dt>Origin hub</dt>
               <dd>{selectedHub ? `${selectedHub.name} (${selectedHub.city})` : '—'}</dd>
             </div>
             <div className="summary-row">
               <dt>Destination</dt>
-              <dd>{destinationCity.trim() || 'Not entered'}</dd>
+              <dd className={confirmedDestination ? '' : 'muted-value'}>
+                {confirmedDestination || 'Waiting for city'}
+              </dd>
             </div>
             <div className="summary-row">
               <dt>Weight</dt>
-              <dd>{isWeightValid ? `${numericWeight} kg` : 'Invalid (0.1–30 kg)'}</dd>
+              <dd className="tabular">
+                {isWeightValid ? `${numericWeight} kg` : 'Enter 0.1–30 kg'}
+              </dd>
             </div>
             <div className="summary-row">
-              <dt>Service Tier</dt>
+              <dt>Service</dt>
               <dd className="capitalize">{serviceType}</dd>
             </div>
           </dl>
 
           <div className="formula-box">
             <div className="formula-title">
-              {serviceType === 'express' ? 'Express Price Breakdown' : 'Standard Price Breakdown'}
+              {serviceType === 'express' ? 'Express price calculation' : 'Standard price calculation'}
             </div>
-            <div className="formula-code">
+            <div className="formula-code tabular">
               {isWeightValid
                 ? serviceType === 'express'
                   ? `(₹50 base + ₹20 × ${numericWeight} kg) × 1.5 = ₹${estimatedCharge}`
@@ -281,7 +284,9 @@ export default function BookParcelPage() {
             <span className="estimate-caption">
               {serviceType === 'express' ? 'Express' : 'Standard'} estimate
             </span>
-            <strong className="estimate-value">Estimated charge: ₹{estimatedCharge}</strong>
+            <strong className="estimate-value tabular">
+              Estimated charge: ₹{estimatedCharge}
+            </strong>
           </div>
         </aside>
       </div>

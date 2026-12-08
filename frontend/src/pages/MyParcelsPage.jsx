@@ -144,16 +144,16 @@ export default function MyParcelsPage() {
       {!loading && !error && parcels.length > 0 && (
         <div className="overview-strip" aria-label="Parcel summary">
           <div className="overview-item">
-            <span className="overview-label">Total Shipments</span>
-            <strong className="overview-value">{parcels.length}</strong>
+            <span className="overview-label">Total parcels</span>
+            <strong className="overview-value tabular">{parcels.length}</strong>
           </div>
           <div className="overview-item">
             <span className="overview-label">Active</span>
-            <strong className="overview-value">{activeCount}</strong>
+            <strong className="overview-value tabular">{activeCount}</strong>
           </div>
           <div className="overview-item">
             <span className="overview-label">Delivered</span>
-            <strong className="overview-value">{deliveredCount}</strong>
+            <strong className="overview-value tabular">{deliveredCount}</strong>
           </div>
         </div>
       )}
