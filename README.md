@@ -1,4 +1,4 @@
-# SwiftParc — Courier Booking & Tracking System
+# SwiftParcel — Courier Booking & Tracking System
 
 **Course:** ITUE301 — Advanced Web Development Frameworks (Set A)  
 **Roll Number:** 24DCS033 | **Batch:** A
@@ -85,13 +85,13 @@ The SwiftParc API under `/api/v1/` is at **Richardson Maturity Model Level 2**:
 
 | Build Variant | Main JS Bundle (`index-*.js`) | Main JS (gzip) | Separate `AgentPanel` Chunk |
 | :--- | :--- | :--- | :--- |
-| **Before Lazy Loading** (static import) | `180.60 kB` | `58.25 kB` | None (bundled into main) |
-| **After Lazy Loading** (`React.lazy`) | `179.00 kB` | `58.21 kB` | `3.01 kB` (`1.32 kB` gzip) |
+| **Before Lazy Loading** (static import) | `186.24 kB` | `59.62 kB` | None (bundled into main) |
+| **After Lazy Loading** (`React.lazy`) | `184.21 kB` | `59.52 kB` | `3.41 kB` (`1.44 kB` gzip) |
 
 ---
 
 ## Hub Cache Performance (`GET /api/v1/hubs`)
-Measured against local Express + MongoDB with `node-cache` (`stdTTL: 60`, key `hubs:all`), invalidating via `PATCH /api/v1/hubs/:id` between MISS samples:
+Measured against local Express + MongoDB with `node-cache` (`stdTTL: 60`, key `hubs:all`) using a local Node `fetch` verification script, invalidating via `PATCH /api/v1/hubs/:id` between MISS samples (you may also record equivalent readings in Postman):
 
 | Sample | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 | :--- | :--- | :--- |
