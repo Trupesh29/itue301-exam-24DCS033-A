@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import ParcelCard from '../components/ParcelCard';
 
@@ -102,39 +102,76 @@ export default function MyParcelsPage() {
       <div className="page-header">
         <div>
           <h1>My Parcels</h1>
-          <p className="subtitle">Track your shipments or cancel booked parcels.</p>
+          <p className="subtitle">
+            Track your active shipments, inspect charges, or cancel booked parcels.
+          </p>
         </div>
 
-        <div className="filter-bar" role="group" aria-label="Filter parcels by status">
-          {STATUS_FILTERS.map((status) => (
-            <button
-              key={status}
-              type="button"
-              className={`filter-chip ${statusFilter === status ? 'active' : ''}`}
-              onClick={() => setStatusFilter(status)}
+        <div className="header-controls">
+          <div className="filter-control">
+            <label htmlFor="statusFilter">Filter by status</label>
+            <select
+              id="statusFilter"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
             >
-              {status}
-            </button>
-          ))}
+              {STATUS_FILTERS.map((status) => (
+                <option key={status} value={status}>
+                  {status === 'All' ? 'All statuses' : status}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Link to="/book" className="btn btn-primary btn-sm">
+            + Book Parcel
+          </Link>
         </div>
       </div>
 
-      {actionError && <div className="alert alert-error">{actionError}</div>}
+      {actionError && (
+        <div className="alert alert-error" role="alert">
+          {actionError}
+        </div>
+      )}
 
       {loading && <div className="state-box">Loading your parcels...</div>}
 
-      {!loading && error && <div className="alert alert-error">{error}</div>}
+      {!loading && error && (
+        <div className="alert alert-error" role="alert">
+          {error}
+        </div>
+      )}
 
-      {!loading && !error && filteredParcels.length === 0 && (
-        <div className="state-box">
-          {parcels.length === 0
-            ? 'You have not booked any parcels yet.'
-            : `No parcels found with status "${statusFilter}".`}
+      {!loading && !error && parcels.length === 0 && (
+        <div className="state-box empty-state">
+          <h2>No parcels booked yet</h2>
+          <p className="subtitle">
+            You haven&apos;t booked any shipments yet. Create your first booking to track it here.
+          </p>
+          <Link to="/book" className="btn btn-primary">
+            Book a Parcel
+          </Link>
+        </div>
+      )}
+
+      {!loading && !error && parcels.length > 0 && filteredParcels.length === 0 && (
+        <div className="state-box empty-state">
+          <h2>No matching parcels</h2>
+          <p className="subtitle">
+            No parcels currently have status &ldquo;{statusFilter}&rdquo;.
+          </p>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setStatusFilter('All')}
+          >
+            Show All Parcels
+          </button>
         </div>
       )}
 
       {!loading && !error && filteredParcels.length > 0 && (
-        <div className="parcel-grid">
+        <div className="parcel-list">
           {filteredParcels.map((parcel) => (
             <ParcelCard
               key={parcel._id}

@@ -64,7 +64,7 @@ export default function LoginPage() {
   return (
     <section className="auth-container">
       <div className="card auth-card">
-        <h1>{isRegister ? 'Create Customer Account' : 'Sign In to SwiftParc'}</h1>
+        <h1>{isRegister ? 'Create Customer Account' : 'Sign In to SwiftParcel'}</h1>
         <p className="subtitle">
           {isRegister
             ? 'Register to book and track your courier parcels.'

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -50,17 +50,35 @@ export default function BookParcelPage() {
 
   // Derive estimated charge directly during render (no separate state)
   const numericWeight = Number(weightKg);
-  const baseCharge =
-    Number.isFinite(numericWeight) && numericWeight > 0 ? 50 + 20 * numericWeight : 0;
+  const isWeightValid =
+    weightKg !== '' &&
+    Number.isFinite(numericWeight) &&
+    numericWeight >= 0.1 &&
+    numericWeight <= 30;
+  const baseCharge = isWeightValid ? 50 + 20 * numericWeight : 0;
   const estimatedCharge =
     baseCharge > 0
       ? Math.round(serviceType === 'express' ? baseCharge * 1.5 : baseCharge)
       : 0;
 
+  const selectedHub = hubs.find((h) => h._id === originHubId);
+  const isSelectedHubOffline = selectedHub && !selectedHub.isOperational;
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setBookedParcel(null);
+
+    if (!destinationCity.trim()) {
+      setError('Please enter a destination city.');
+      return;
+    }
+
+    if (!isWeightValid) {
+      setError('Weight must be between 0.1 kg and 30 kg.');
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -72,8 +90,8 @@ export default function BookParcelPage() {
         },
         body: JSON.stringify({
           originHubId,
-          destinationCity,
-          weightKg: Number(weightKg),
+          destinationCity: destinationCity.trim(),
+          weightKg: numericWeight,
           serviceType,
         }),
       });
@@ -102,88 +120,161 @@ export default function BookParcelPage() {
 
   return (
     <section className="page-container">
-      <div className="card form-card">
+      <div className="page-intro">
         <h1>Book a Parcel</h1>
-        <p className="subtitle">Schedule a courier pickup from any operational SwiftParc hub.</p>
+        <p className="subtitle">
+          Select an operational origin hub, enter shipment details, and confirm your booking.
+        </p>
+      </div>
 
-        {error && <div className="alert alert-error">{error}</div>}
+      <div className="booking-layout">
+        <div className="card booking-form-card">
+          {error && (
+            <div className="alert alert-error" role="alert">
+              {error}
+            </div>
+          )}
 
-        {bookedParcel && (
-          <div className="alert alert-success">
-            <strong>Parcel Booked!</strong> Tracking ID:{' '}
-            <code>{bookedParcel.trackingId}</code> — Charge: ₹{bookedParcel.charge}
-          </div>
-        )}
+          {bookedParcel && (
+            <div className="alert alert-success booking-success" role="status">
+              <div>
+                <strong>Parcel booked successfully!</strong>
+                <div className="success-meta">
+                  Tracking ID: <code>{bookedParcel.trackingId}</code> · Charge: ₹
+                  {bookedParcel.charge}
+                </div>
+              </div>
+              <Link to="/my-parcels" className="btn btn-outline btn-sm">
+                View My Parcels
+              </Link>
+            </div>
+          )}
 
-        <form onSubmit={handleSubmit} className="form">
-          <div className="form-group">
-            <label htmlFor="originHub">Origin Hub</label>
-            <select
-              id="originHub"
-              value={originHubId}
-              onChange={(e) => setOriginHubId(e.target.value)}
-              disabled={hubsLoading}
-              required
-            >
-              {hubsLoading && <option value="">Loading hubs...</option>}
-              {!hubsLoading && hubs.length === 0 && <option value="">No hubs available</option>}
-              {hubs.map((hub) => (
-                <option key={hub._id} value={hub._id}>
-                  {hub.name} ({hub.city} - {hub.pincode})
-                  {!hub.isOperational ? ' [Not Operational]' : ''}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="destinationCity">Destination City</label>
-            <input
-              id="destinationCity"
-              type="text"
-              value={destinationCity}
-              onChange={(e) => setDestinationCity(e.target.value)}
-              placeholder="e.g., Bengaluru"
-              required
-            />
-          </div>
-
-          <div className="form-row">
+          <form onSubmit={handleSubmit} className="form" noValidate>
             <div className="form-group">
-              <label htmlFor="weightKg">Weight (kg, 0.1 – 30)</label>
+              <label htmlFor="originHub">Origin Hub</label>
+              <select
+                id="originHub"
+                value={originHubId}
+                onChange={(e) => setOriginHubId(e.target.value)}
+                disabled={hubsLoading}
+                required
+              >
+                {hubsLoading && <option value="">Loading hubs...</option>}
+                {!hubsLoading && hubs.length === 0 && (
+                  <option value="">No hubs available</option>
+                )}
+                {hubs.map((hub) => (
+                  <option key={hub._id} value={hub._id}>
+                    {hub.name} ({hub.city} - {hub.pincode})
+                    {!hub.isOperational ? ' [Not Operational]' : ''}
+                  </option>
+                ))}
+              </select>
+              {isSelectedHubOffline && (
+                <span className="field-hint field-hint-warn">
+                  This hub is currently offline; booking will be rejected by the server.
+                </span>
+              )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="destinationCity">Destination City</label>
               <input
-                id="weightKg"
-                type="number"
-                step="0.1"
-                min="0.1"
-                max="30"
-                value={weightKg}
-                onChange={(e) => setWeightKg(e.target.value)}
+                id="destinationCity"
+                type="text"
+                value={destinationCity}
+                onChange={(e) => setDestinationCity(e.target.value)}
+                placeholder="e.g., Bengaluru"
                 required
               />
             </div>
 
-            <div className="form-group">
-              <label htmlFor="serviceType">Service Type</label>
-              <select
-                id="serviceType"
-                value={serviceType}
-                onChange={(e) => setServiceType(e.target.value)}
-              >
-                <option value="standard">Standard (₹50 + ₹20/kg)</option>
-                <option value="express">Express (1.5× Standard)</option>
-              </select>
+            <div className="form-row">
+              <div className="form-group">
+                <label htmlFor="weightKg">Weight (kg)</label>
+                <input
+                  id="weightKg"
+                  type="number"
+                  step="0.1"
+                  min="0.1"
+                  max="30"
+                  value={weightKg}
+                  onChange={(e) => setWeightKg(e.target.value)}
+                  required
+                />
+                <span className="field-hint">Allowed range: 0.1 kg – 30 kg</span>
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="serviceType">Service Type</label>
+                <select
+                  id="serviceType"
+                  value={serviceType}
+                  onChange={(e) => setServiceType(e.target.value)}
+                >
+                  <option value="standard">Standard (₹50 + ₹20/kg)</option>
+                  <option value="express">Express (1.5× Standard)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="estimate-box">
+              <div>
+                <div className="estimate-label">
+                  Estimated charge ({serviceType === 'express' ? 'Express' : 'Standard'})
+                </div>
+                <div className="estimate-sub">
+                  {isWeightValid
+                    ? `${numericWeight} kg · rounded to nearest rupee`
+                    : 'Enter a valid weight (0.1–30 kg)'}
+                </div>
+              </div>
+              <div className="estimate-amount">Estimated charge: ₹{estimatedCharge}</div>
+            </div>
+
+            <button
+              type="submit"
+              className="btn btn-primary btn-lg"
+              disabled={submitting || hubsLoading}
+            >
+              {submitting ? 'Booking Parcel...' : 'Confirm Booking'}
+            </button>
+          </form>
+        </div>
+
+        <aside className="card booking-summary-card">
+          <h2>SwiftParcel Rate Guide</h2>
+          <p className="subtitle">Transparent pricing verified on the server at booking.</p>
+
+          <div className="rate-list">
+            <div className="rate-item">
+              <span className="rate-title">Standard Delivery</span>
+              <span className="rate-formula">₹50 + ₹20 × weight (kg)</span>
+            </div>
+            <div className="rate-item">
+              <span className="rate-title">Express Delivery</span>
+              <span className="rate-formula">(₹50 + ₹20 × weight) × 1.5</span>
             </div>
           </div>
 
-          <div className="estimate-box">
-            <span>Estimated charge: ₹{estimatedCharge}</span>
-          </div>
+          <div className="summary-divider" />
 
-          <button type="submit" className="btn btn-primary" disabled={submitting || hubsLoading}>
-            {submitting ? 'Booking Parcel...' : 'Confirm Booking'}
-          </button>
-        </form>
+          <div className="summary-meta">
+            <div className="summary-row">
+              <span>Selected Hub</span>
+              <strong>{selectedHub ? selectedHub.city : '—'}</strong>
+            </div>
+            <div className="summary-row">
+              <span>Service</span>
+              <strong className="capitalize">{serviceType}</strong>
+            </div>
+            <div className="summary-row">
+              <span>Weight</span>
+              <strong>{isWeightValid ? `${numericWeight} kg` : '—'}</strong>
+            </div>
+          </div>
+        </aside>
       </div>
     </section>
   );
